@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { Card, Input, Button, Row, Col, Typography, Select, Form, Table, Space, Tag, message } from 'antd';
-import { SearchOutlined, EditOutlined, UserOutlined, FilterOutlined } from '@ant-design/icons';
+import { Card, Input, Button, Row, Col, Typography, Form, Table, Space, Tag, message } from 'antd';
+import { SearchOutlined, UserOutlined } from '@ant-design/icons';
 
 const { Title, Text } = Typography;
-const { Option } = Select;
 const { Search } = Input;
 
 interface User {

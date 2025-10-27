@@ -6,7 +6,7 @@ interface AddressInfoProps {
   form: any;
 }
 
-const AddressInfoSection: React.FC<AddressInfoProps> = ({ user, form }) => {
+const AddressInfoSection: React.FC<AddressInfoProps> = ({ form }) => {
   return (
     <Card title="주소 정보 수정" size="small">
       <Form form={form} layout="vertical">

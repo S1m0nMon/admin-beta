@@ -7,7 +7,7 @@ const { Option } = Select;
 
 const DocumentIssuePage: React.FC = () => {
   const [selectedDocumentType, setSelectedDocumentType] = useState<string>('unified-application');
-  const [documentCount, setDocumentCount] = useState<number>(3); // 생성될 서류 수
+  const [documentCount] = useState<number>(3); // 생성될 서류 수
 
   const documentTypes = [
     { value: 'unified-application', label: '통합신청서' },
@@ -102,7 +102,7 @@ const DocumentIssuePage: React.FC = () => {
                               title: '상태',
                               key: 'status',
                               render: () => (
-                                <Tag color="blue" size="small">
+                                <Tag color="blue">
                                   대상
                                 </Tag>
                               ),

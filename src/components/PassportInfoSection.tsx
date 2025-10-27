@@ -7,7 +7,7 @@ interface PassportInfoProps {
   form: any;
 }
 
-const PassportInfoSection: React.FC<PassportInfoProps> = ({ user, form }) => {
+const PassportInfoSection: React.FC<PassportInfoProps> = ({ form }) => {
   return (
     <Card title="여권 정보 수정" size="small">
       <Row gutter={[24, 24]}>

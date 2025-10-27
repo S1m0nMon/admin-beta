@@ -4,8 +4,7 @@ import { SearchOutlined, EditOutlined, UserOutlined, HomeOutlined, FilterOutline
 import PassportInfoSection from '../components/PassportInfoSection';
 import AddressInfoSection from '../components/AddressInfoSection';
 
-const { Title, Text } = Typography;
-const { Option } = Select;
+const { Title } = Typography;
 const { Search } = Input;
 
 interface User {
