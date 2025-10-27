@@ -18,9 +18,10 @@ interface User {
   university: string;
   degreeType: string;
   progressStatus: string;
-  paymentStatus: 'paid' | 'unpaid' | 'pending';
+  paymentStatus: 'paid' | 'unpaid';
   paymentDate?: string;
   createdAt: string;
+  immigrationNumber?: string;
   passportInfo?: {
     passportNumber: string;
     passportExpiry: string;
@@ -140,6 +141,7 @@ const UserListPage: React.FC = () => {
       paymentStatus: 'paid',
       paymentDate: '2024-01-22',
       createdAt: '2024-01-25',
+      immigrationNumber: '2511_고려대학교_D-4_한국어연수_0001',
       passportInfo: {
         passportNumber: 'M11223344',
         passportExpiry: '2031-05-20',
@@ -216,7 +218,7 @@ const UserListPage: React.FC = () => {
       university: '연세대학교',
       degreeType: '교환',
       progressStatus: '심사중',
-      paymentStatus: 'pending',
+      paymentStatus: 'unpaid',
       createdAt: '2024-02-05',
       passportInfo: {
         passportNumber: 'M99887766',
@@ -349,10 +351,23 @@ const UserListPage: React.FC = () => {
       dataIndex: 'degreeType',
       key: 'degreeType',
       width: 100,
-      render: (degreeType: string) => (
-        <Tag color={degreeType === '학위' ? 'blue' : degreeType === '교환' ? 'green' : 'orange'}>
-          {degreeType}
-        </Tag>
+      render: (degreeType: string) => {
+        let color = '#1890ff'; // 파랑
+        if (degreeType === '교환') color = '#52c41a'; // 초록
+        else if (degreeType === '한국어연수') color = '#fa8c16'; // 주황
+        
+        return <Text style={{ color, fontWeight: 500 }}>{degreeType}</Text>;
+      },
+    },
+    {
+      title: '출입국 연번',
+      dataIndex: 'immigrationNumber',
+      key: 'immigrationNumber',
+      width: 200,
+      render: (number: string) => number ? (
+        <Text style={{ fontSize: '12px' }}>{number}</Text>
+      ) : (
+        <Text type="secondary">-</Text>
       ),
     },
     {
@@ -361,20 +376,17 @@ const UserListPage: React.FC = () => {
       key: 'paymentStatus',
       width: 100,
       render: (status: string) => {
-        let color = 'default';
+        let color = '#8c8c8c';
         let text = '';
         if (status === 'paid') {
-          color = 'green';
+          color = '#52c41a'; // 초록
           text = '결제완료';
         } else if (status === 'unpaid') {
-          color = 'red';
+          color = '#ff4d4f'; // 빨강
           text = '미결제';
-        } else if (status === 'pending') {
-          color = 'orange';
-          text = '결제대기';
         }
         
-        return <Tag color={color}>{text}</Tag>;
+        return <Text style={{ color, fontWeight: 500 }}>{text}</Text>;
       },
     },
   ];
@@ -419,6 +431,15 @@ const UserListPage: React.FC = () => {
     // 결제여부 필터
     if (filterValues.paymentStatus) {
       filtered = filtered.filter(user => user.paymentStatus === filterValues.paymentStatus);
+    }
+
+    // 출입국 연번 부여 여부 필터
+    if (filterValues.hasImmigrationNumber) {
+      if (filterValues.hasImmigrationNumber === 'yes') {
+        filtered = filtered.filter(user => user.immigrationNumber);
+      } else if (filterValues.hasImmigrationNumber === 'no') {
+        filtered = filtered.filter(user => !user.immigrationNumber);
+      }
     }
 
     setDisplayUsers(filtered);
@@ -491,11 +512,18 @@ const UserListPage: React.FC = () => {
                 <Select placeholder="결제여부" allowClear style={{ width: '100%' }}>
                   <Option value="paid">결제완료</Option>
                   <Option value="unpaid">미결제</Option>
-                  <Option value="pending">결제대기</Option>
                 </Select>
               </Form.Item>
             </Col>
-            <Col xs={24} sm={12} md={8} lg={6}>
+            <Col xs={24} sm={12} md={8} lg={5}>
+              <Form.Item name="hasImmigrationNumber" style={{ margin: 0, width: '100%' }}>
+                <Select placeholder="출입국 연번" allowClear style={{ width: '100%' }}>
+                  <Option value="yes">연번 부여됨</Option>
+                  <Option value="no">연번 미부여</Option>
+                </Select>
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12} md={8} lg={4}>
               <Button icon={<FilterOutlined />} onClick={() => form.resetFields()}>
                 필터 초기화
               </Button>

@@ -48,7 +48,7 @@ const MainLayout: React.FC = () => {
       children: [
         {
           key: '/residence-admin/document-issue',
-          label: '행정 서류 발급',
+          label: '서류 생성 및 출력',
         },
         {
           key: '/residence-admin/submit-review',
