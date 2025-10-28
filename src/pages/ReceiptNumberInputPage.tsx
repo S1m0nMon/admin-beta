@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Button, Typography, Table, Tag, Upload, message, Modal, Form, Input, Row, Col, Spin, Tabs } from 'antd';
+import { Card, Button, Typography, Table, Tag, Upload, message, Modal, Form, Input, Row, Col, Spin, Tabs, DatePicker } from 'antd';
 import { UploadOutlined, CheckCircleOutlined, CloseCircleOutlined, FileTextOutlined, EditOutlined, InboxOutlined } from '@ant-design/icons';
 import Papa from 'papaparse';
+import dayjs from 'dayjs';
 
 const { Title, Text } = Typography;
 const { Dragger } = Upload;
@@ -139,7 +140,7 @@ const ReceiptNumberInputPage: React.FC = () => {
     form.setFieldsValue({
       receiptNumber: user.receiptNumber || '',
       serialNumber: user.serialNumber || '',
-      paymentDate: user.paymentDate || '',
+      paymentDate: user.paymentDate ? dayjs(user.paymentDate) : null,
     });
     setIsManualInputModalVisible(true);
   };
@@ -147,9 +148,15 @@ const ReceiptNumberInputPage: React.FC = () => {
   const handleManualSave = () => {
     form.validateFields().then(values => {
       if (selectedUser) {
+        // 날짜를 YYYY-MM-DD 형식의 문자열로 변환
+        const formattedValues = {
+          ...values,
+          paymentDate: values.paymentDate ? values.paymentDate.format('YYYY-MM-DD') : ''
+        };
+        
         const updated = users.map(user => 
           user.id === selectedUser.id 
-            ? { ...user, ...values }
+            ? { ...user, ...formattedValues }
             : user
         );
         setUsers(updated);
@@ -477,9 +484,13 @@ const ReceiptNumberInputPage: React.FC = () => {
               <Form.Item
                 name="paymentDate"
                 label="관납료 납부일"
-                rules={[{ required: true, message: '납부일을 입력해주세요' }]}
+                rules={[{ required: true, message: '납부일을 선택해주세요' }]}
               >
-                <Input placeholder="YYYY-MM-DD 형식으로 입력" />
+                <DatePicker 
+                  style={{ width: '100%' }}
+                  placeholder="납부일을 선택하세요"
+                  format="YYYY-MM-DD"
+                />
               </Form.Item>
 
               <Form.Item
