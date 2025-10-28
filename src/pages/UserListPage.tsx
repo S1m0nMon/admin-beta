@@ -492,7 +492,7 @@ const UserListPage: React.FC = () => {
                 padding: '2px 10px',
                 fontSize: '12px',
                 fontWeight: 600,
-                backgroundColor: '#94a3b8',
+                backgroundColor: '#38bdf8',
                 color: '#ffffff',
                 border: 'none',
                 display: 'flex',
@@ -502,10 +502,10 @@ const UserListPage: React.FC = () => {
                 height: '24px'
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#64748b';
+                e.currentTarget.style.backgroundColor = '#0ea5e9';
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = '#94a3b8';
+                e.currentTarget.style.backgroundColor = '#38bdf8';
               }}
             >
               {notSubmittedDocs.length}
@@ -546,7 +546,7 @@ const UserListPage: React.FC = () => {
                 padding: '2px 10px',
                 fontSize: '12px',
                 fontWeight: 600,
-                backgroundColor: '#f59e0b',
+                backgroundColor: '#94a3b8',
                 color: '#ffffff',
                 border: 'none',
                 display: 'flex',
@@ -556,10 +556,10 @@ const UserListPage: React.FC = () => {
                 height: '24px'
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#d97706';
+                e.currentTarget.style.backgroundColor = '#64748b';
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = '#f59e0b';
+                e.currentTarget.style.backgroundColor = '#94a3b8';
               }}
             >
               {uploadPendingDocs.length}
@@ -595,7 +595,7 @@ const UserListPage: React.FC = () => {
                 padding: '2px 10px',
                 fontSize: '12px',
                 fontWeight: 600,
-                backgroundColor: '#3b82f6',
+                backgroundColor: '#fbbf24',
                 color: '#ffffff',
                 border: 'none',
                 display: 'flex',
@@ -605,10 +605,10 @@ const UserListPage: React.FC = () => {
                 height: '24px'
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#2563eb';
+                e.currentTarget.style.backgroundColor = '#f59e0b';
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = '#3b82f6';
+                e.currentTarget.style.backgroundColor = '#fbbf24';
               }}
             >
               {reviewingDocs.length}
