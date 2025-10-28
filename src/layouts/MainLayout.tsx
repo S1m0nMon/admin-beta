@@ -67,6 +67,7 @@ const MainLayout: React.FC = () => {
             { key: '/residence-admin/data-input/passport', label: '여권 정보 입력' },
             { key: '/residence-admin/data-input/address', label: '주소 정보 입력' },
             { key: '/residence-admin/data-input/receipt-number', label: '영수번호 입력' },
+            { key: '/residence-admin/data-input/foreigner-registration', label: '외국인등록번호 조회' },
           ],
         },
         {

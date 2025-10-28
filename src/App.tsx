@@ -8,6 +8,7 @@ import DocumentIssuePage from './pages/DocumentIssuePage';
 import PassportInputPage from './pages/PassportInputPage';
 import AddressInputPage from './pages/AddressInputPage';
 import ReceiptNumberInputPage from './pages/ReceiptNumberInputPage';
+import ForeignerRegistrationInquiryPage from './pages/ForeignerRegistrationInquiryPage';
 
 function App() {
   return (
@@ -27,6 +28,7 @@ function App() {
             <Route path="residence-admin/data-input/passport" element={<PassportInputPage />} />
             <Route path="residence-admin/data-input/address" element={<AddressInputPage />} />
             <Route path="residence-admin/data-input/receipt-number" element={<ReceiptNumberInputPage />} />
+            <Route path="residence-admin/data-input/foreigner-registration" element={<ForeignerRegistrationInquiryPage />} />
         <Route path="residence-admin/event-settings" element={<div>이벤트 설정 페이지</div>} />
         <Route path="mobile" element={<div>모바일 페이지</div>} />
         <Route path="convenience-service" element={<div>편의 서비스 페이지</div>} />
