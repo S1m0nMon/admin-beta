@@ -96,17 +96,29 @@ const UserListPage: React.FC = () => {
                 });
               }
 
-              // 기본 서류 (여권사본)
-              const basicDocs = [
-                {
-                  type: '여권사본',
-                  status: '승인' as const,
-                  submittedDate: row.createdAt || '2024-01-15',
-                  reviewedDate: row.createdAt || '2024-01-16',
-                  reviewer: '김관리자',
-                  documentImage: 'https://via.placeholder.com/300x200/4CAF50/FFFFFF?text=여권사본'
-                }
-              ];
+              // 서류 상태 파싱 (형식: "서류명:상태:제출일")
+              const allDocs: any[] = [];
+              if (row.documentStatuses) {
+                const docStatuses = row.documentStatuses.split('|');
+                docStatuses.forEach((docStatus: string) => {
+                  const [docType, status, submittedDate] = docStatus.split(':');
+                  if (docType) {
+                    allDocs.push({
+                      type: docType.trim(),
+                      status: status?.trim() || '검토대기중',
+                      submittedDate: submittedDate?.trim() || undefined,
+                      reviewer: status === '승인' ? '김관리자' : undefined,
+                      reviewedDate: status === '승인' && submittedDate ? submittedDate : undefined,
+                      documentImage: `https://via.placeholder.com/300x200/${
+                        status === '승인' ? '4CAF50' : 
+                        status === '검토중' ? '3b82f6' : 
+                        status === '검토대기중' ? '94a3b8' : 
+                        'fbbf24'
+                      }/FFFFFF?text=${encodeURIComponent(docType.trim())}`
+                    });
+                  }
+                });
+              }
 
               return {
                 id: row.id,
@@ -133,7 +145,7 @@ const UserListPage: React.FC = () => {
                   passportExpiry: row.passportExpiry || '',
                   passportIssueDate: row.passportIssueDate || ''
                 } : undefined,
-                documents: [...basicDocs, ...supplementDocs]
+                documents: [...allDocs, ...supplementDocs]
               };
             }) as User[];
             setUsers(parsedUsers);
