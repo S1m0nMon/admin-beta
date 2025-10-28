@@ -28,6 +28,7 @@ interface User {
   serialNumber?: string;
   feePaymentDate?: string;
   foreignerRegistrationNumber?: string;
+  round?: '1' | '2' | 'invalid';
   passportInfo?: {
     passportNumber: string;
     passportExpiry: string;
@@ -117,6 +118,7 @@ const UserListPage: React.FC = () => {
                 receiptNumber: row.receiptNumber || undefined,
                 serialNumber: row.serialNumber || undefined,
                 feePaymentDate: row.feePaymentDate || undefined,
+                round: row.round as '1' | '2' | 'invalid' || '1',
                 passportInfo: row.passportNumber ? {
                   passportNumber: row.passportNumber,
                   passportExpiry: row.passportExpiry || '',
@@ -444,6 +446,23 @@ const UserListPage: React.FC = () => {
       },
     },
     {
+      title: '차수',
+      dataIndex: 'round',
+      key: 'round',
+      width: 80,
+      align: 'center' as const,
+      render: (round: string) => {
+        if (round === '1') {
+          return <Tag color="blue">1차</Tag>;
+        } else if (round === '2') {
+          return <Tag color="orange" icon={<ExclamationCircleOutlined />}>2차</Tag>;
+        } else if (round === 'invalid') {
+          return <Tag color="red" icon={<CloseCircleOutlined />}>무효</Tag>;
+        }
+        return <Tag color="blue">1차</Tag>;
+      },
+    },
+    {
       title: '대학교',
       dataIndex: 'university',
       key: 'university',
@@ -566,6 +585,11 @@ const UserListPage: React.FC = () => {
       }
     }
 
+    // 차수 필터
+    if (filterValues.round) {
+      filtered = filtered.filter(user => user.round === filterValues.round);
+    }
+
     setDisplayUsers(filtered);
   };
 
@@ -582,27 +606,34 @@ const UserListPage: React.FC = () => {
 
   const handleExcelDownload = () => {
     // 현재 표시된 사용자 데이터를 Excel로 변환
-    const excelData = displayUsers.map(user => ({
-      'Application ID': user.id,
-      '학번': user.studentId,
-      '이름': user.name,
-      '생년월일': user.birthDate,
-      '이메일': user.email,
-      '전화번호': user.phone,
-      '국적': user.nationality,
-      '대학교': user.university,
-      '학위구분': user.degreeType,
-      '진행상황': user.progressStatus,
-      '결제여부': user.paymentStatus === 'paid' ? '결제완료' : '미결제',
-      '결제일': user.paymentDate || '-',
-      '외국인등록번호': user.foreignerRegistrationNumber || '-',
-      '출입국 연번': user.immigrationNumber || '-',
-      '여권번호': user.passportInfo?.passportNumber || '-',
-      '관납료 영수번호': user.receiptNumber || '-',
-      '관납료 일련번호': user.serialNumber || '-',
-      '관납료 납부일': user.feePaymentDate || '-',
-      '가입일': user.createdAt,
-    }));
+    const excelData = displayUsers.map(user => {
+      let roundText = '1차';
+      if (user.round === '2') roundText = '2차';
+      else if (user.round === 'invalid') roundText = '무효';
+      
+      return {
+        'Application ID': user.id,
+        '학번': user.studentId,
+        '이름': user.name,
+        '생년월일': user.birthDate,
+        '이메일': user.email,
+        '전화번호': user.phone,
+        '국적': user.nationality,
+        '대학교': user.university,
+        '학위구분': user.degreeType,
+        '진행상황': user.progressStatus,
+        '차수': roundText,
+        '결제여부': user.paymentStatus === 'paid' ? '결제완료' : '미결제',
+        '결제일': user.paymentDate || '-',
+        '외국인등록번호': user.foreignerRegistrationNumber || '-',
+        '출입국 연번': user.immigrationNumber || '-',
+        '여권번호': user.passportInfo?.passportNumber || '-',
+        '관납료 영수번호': user.receiptNumber || '-',
+        '관납료 일련번호': user.serialNumber || '-',
+        '관납료 납부일': user.feePaymentDate || '-',
+        '가입일': user.createdAt,
+      };
+    });
 
     // 워크시트 생성
     const worksheet = XLSX.utils.json_to_sheet(excelData);
@@ -619,6 +650,7 @@ const UserListPage: React.FC = () => {
       { wch: 12 },  // 대학교
       { wch: 12 },  // 학위구분
       { wch: 18 },  // 진행상황
+      { wch: 8 },   // 차수
       { wch: 10 },  // 결제여부
       { wch: 12 },  // 결제일
       { wch: 18 },  // 외국인등록번호
@@ -734,6 +766,15 @@ const UserListPage: React.FC = () => {
                 <Select placeholder="관납료" allowClear style={{ width: '100%' }}>
                   <Option value="yes">납부 완료</Option>
                   <Option value="no">미납</Option>
+                </Select>
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12} md={8} lg={3}>
+              <Form.Item name="round" style={{ margin: 0, width: '100%' }}>
+                <Select placeholder="차수" allowClear style={{ width: '100%' }}>
+                  <Option value="1">1차</Option>
+                  <Option value="2">2차</Option>
+                  <Option value="invalid">무효</Option>
                 </Select>
               </Form.Item>
             </Col>
