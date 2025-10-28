@@ -476,7 +476,14 @@ const UserListPage: React.FC = () => {
       width: 90,
       align: 'center' as const,
       render: (_: any, record: User) => {
-        const notSubmittedDocs = record.documents.filter(doc => doc.status === '검토대기중');
+        // 학교에서 제공하는 서류 목록
+        const schoolProvidedDocTypes = ['재학증명서', '등록금납입증명서', 'GKS 증명서'];
+        
+        // 학교 제공 서류를 제외한 미제출 서류
+        const notSubmittedDocs = record.documents.filter(doc => 
+          doc.status === '검토대기중' && !schoolProvidedDocTypes.includes(doc.type)
+        );
+        
         if (notSubmittedDocs.length === 0) return <Text type="secondary">-</Text>;
         
         const menu = (
@@ -520,23 +527,31 @@ const UserListPage: React.FC = () => {
       }
     },
     {
-      title: '업로드 대기',
-      key: 'uploadPending',
+      title: '학교 서류',
+      key: 'schoolDocuments',
       width: 100,
       align: 'center' as const,
       render: (_: any, record: User) => {
-        // 학교에서 제공하는 서류 목록 (예시)
+        // 학교에서 제공하는 서류 목록
         const schoolProvidedDocTypes = ['재학증명서', '등록금납입증명서', 'GKS 증명서'];
-        const uploadPendingDocs = record.documents.filter(doc => 
-          schoolProvidedDocTypes.includes(doc.type) && !doc.submittedDate
+        
+        // 학교 제공 서류 중 미업로드 또는 검토 중인 서류
+        const schoolDocs = record.documents.filter(doc => 
+          schoolProvidedDocTypes.includes(doc.type) && 
+          (doc.status === '검토대기중' || doc.status === '검토중')
         );
         
-        if (uploadPendingDocs.length === 0) return <Text type="secondary">-</Text>;
+        if (schoolDocs.length === 0) return <Text type="secondary">-</Text>;
         
         const menu = (
           <Menu>
-            {uploadPendingDocs.map((doc, idx) => (
-              <Menu.Item key={idx}>{doc.type}</Menu.Item>
+            {schoolDocs.map((doc, idx) => (
+              <Menu.Item key={idx}>
+                {doc.type} 
+                <Tag color={doc.status === '검토중' ? 'processing' : 'default'} style={{ marginLeft: '8px', fontSize: '11px' }}>
+                  {doc.status === '검토중' ? '검토중' : '대기'}
+                </Tag>
+              </Menu.Item>
             ))}
           </Menu>
         );
@@ -566,7 +581,7 @@ const UserListPage: React.FC = () => {
                 e.currentTarget.style.backgroundColor = '#94a3b8';
               }}
             >
-              {uploadPendingDocs.length}
+              {schoolDocs.length}
               <DownOutlined style={{ fontSize: '10px' }} />
             </Button>
           </Dropdown>
@@ -574,12 +589,19 @@ const UserListPage: React.FC = () => {
       }
     },
     {
-      title: '검토 대기',
+      title: '검토 필요',
       key: 'inReview',
       width: 90,
       align: 'center' as const,
       render: (_: any, record: User) => {
-        const reviewingDocs = record.documents.filter(doc => doc.status === '검토중');
+        // 학교에서 제공하는 서류 목록
+        const schoolProvidedDocTypes = ['재학증명서', '등록금납입증명서', 'GKS 증명서'];
+        
+        // 학교 제공 서류를 제외한 검토중 서류
+        const reviewingDocs = record.documents.filter(doc => 
+          doc.status === '검토중' && !schoolProvidedDocTypes.includes(doc.type)
+        );
+        
         if (reviewingDocs.length === 0) return <Text type="secondary">-</Text>;
         
         const menu = (
