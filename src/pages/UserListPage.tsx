@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Table, Button, Tag, Typography, Card, Input, Select, Row, Col, Form, Modal, Spin, message, Checkbox } from 'antd';
-import { SearchOutlined, FilterOutlined, ExclamationCircleOutlined, CheckCircleOutlined, CloseCircleOutlined, DownloadOutlined } from '@ant-design/icons';
+import { Table, Button, Tag, Typography, Card, Input, Select, Row, Col, Form, Modal, Spin, message, Checkbox, Dropdown, Menu } from 'antd';
+import { SearchOutlined, FilterOutlined, ExclamationCircleOutlined, CheckCircleOutlined, CloseCircleOutlined, DownloadOutlined, DownOutlined } from '@ant-design/icons';
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
 
@@ -49,7 +49,7 @@ const UserListPage: React.FC = () => {
   const navigate = useNavigate();
   const [form] = Form.useForm();
   const [searchText, setSearchText] = useState<string>('');
-  const [searchField, setSearchField] = useState<string>('all');
+  const [searchField, setSearchField] = useState<string>('선택');
   const [supplementModalVisible, setSupplementModalVisible] = useState<boolean>(false);
   const [selectedUserForSupplement, setSelectedUserForSupplement] = useState<User | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -532,6 +532,211 @@ const UserListPage: React.FC = () => {
           <CloseCircleOutlined style={{ fontSize: '18px', color: '#d9d9d9' }} />
         )
     },
+    {
+      title: '제출 대기',
+      key: 'waitingSubmission',
+      width: 100,
+      align: 'center' as const,
+      render: (_: any, record: User) => {
+        const waitingDocs = record.documents.filter(doc => doc.status === '검토대기중');
+        if (waitingDocs.length === 0) return <Text type="secondary">-</Text>;
+        
+        const menu = (
+          <Menu>
+            {waitingDocs.map((doc, idx) => (
+              <Menu.Item key={idx}>{doc.type}</Menu.Item>
+            ))}
+          </Menu>
+        );
+
+        return (
+          <Dropdown overlay={menu} trigger={['click']}>
+            <Button
+              size="small"
+              style={{
+                borderRadius: '9999px',
+                padding: '2px 10px',
+                fontSize: '12px',
+                fontWeight: 600,
+                backgroundColor: '#fbbf24',
+                color: '#ffffff',
+                border: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+                cursor: 'pointer',
+                height: '24px'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = '#f59e0b';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = '#fbbf24';
+              }}
+            >
+              {waitingDocs.length}
+              <DownOutlined style={{ fontSize: '10px' }} />
+            </Button>
+          </Dropdown>
+        );
+      }
+    },
+    {
+      title: '검토 대기',
+      key: 'inReview',
+      width: 100,
+      align: 'center' as const,
+      render: (_: any, record: User) => {
+        const reviewingDocs = record.documents.filter(doc => doc.status === '검토중');
+        if (reviewingDocs.length === 0) return <Text type="secondary">-</Text>;
+        
+        const menu = (
+          <Menu>
+            {reviewingDocs.map((doc, idx) => (
+              <Menu.Item key={idx}>{doc.type}</Menu.Item>
+            ))}
+          </Menu>
+        );
+
+        return (
+          <Dropdown overlay={menu} trigger={['click']}>
+            <Button
+              size="small"
+              style={{
+                borderRadius: '9999px',
+                padding: '2px 10px',
+                fontSize: '12px',
+                fontWeight: 600,
+                backgroundColor: '#3b82f6',
+                color: '#ffffff',
+                border: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+                cursor: 'pointer',
+                height: '24px'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = '#2563eb';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = '#3b82f6';
+              }}
+            >
+              {reviewingDocs.length}
+              <DownOutlined style={{ fontSize: '10px' }} />
+            </Button>
+          </Dropdown>
+        );
+      }
+    },
+    {
+      title: '보완 요청',
+      key: 'supplement',
+      width: 100,
+      align: 'center' as const,
+      render: (_: any, record: User) => {
+        const supplementDocs = record.documents.filter(doc => doc.status === '보완');
+        if (supplementDocs.length === 0) return <Text type="secondary">-</Text>;
+        
+        const menu = (
+          <Menu>
+            {supplementDocs.map((doc, idx) => (
+              <Menu.Item key={idx}>
+                <div>
+                  <div style={{ fontWeight: 600 }}>{doc.type}</div>
+                  {doc.supplementReason && (
+                    <div style={{ fontSize: '11px', color: '#ef4444', marginTop: '2px' }}>
+                      {doc.supplementReason}
+                    </div>
+                  )}
+                </div>
+              </Menu.Item>
+            ))}
+          </Menu>
+        );
+
+        return (
+          <Dropdown overlay={menu} trigger={['click']}>
+            <Button
+              size="small"
+              style={{
+                borderRadius: '9999px',
+                padding: '2px 10px',
+                fontSize: '12px',
+                fontWeight: 600,
+                backgroundColor: '#ef4444',
+                color: '#ffffff',
+                border: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+                cursor: 'pointer',
+                height: '24px'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = '#dc2626';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = '#ef4444';
+              }}
+            >
+              {supplementDocs.length}
+              <DownOutlined style={{ fontSize: '10px' }} />
+            </Button>
+          </Dropdown>
+        );
+      }
+    },
+    {
+      title: '승인',
+      key: 'approved',
+      width: 100,
+      align: 'center' as const,
+      render: (_: any, record: User) => {
+        const approvedDocs = record.documents.filter(doc => doc.status === '승인');
+        if (approvedDocs.length === 0) return <Text type="secondary">-</Text>;
+        
+        const menu = (
+          <Menu>
+            {approvedDocs.map((doc, idx) => (
+              <Menu.Item key={idx}>{doc.type}</Menu.Item>
+            ))}
+          </Menu>
+        );
+
+        return (
+          <Dropdown overlay={menu} trigger={['click']}>
+            <Button
+              size="small"
+              style={{
+                borderRadius: '9999px',
+                padding: '2px 10px',
+                fontSize: '12px',
+                fontWeight: 600,
+                backgroundColor: '#10b981',
+                color: '#ffffff',
+                border: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+                cursor: 'pointer',
+                height: '24px'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = '#059669';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = '#10b981';
+              }}
+            >
+              {approvedDocs.length}
+              <DownOutlined style={{ fontSize: '10px' }} />
+            </Button>
+          </Dropdown>
+        );
+      }
+    },
   ];
 
   const handleSearch = (value: string) => {
@@ -552,12 +757,6 @@ const UserListPage: React.FC = () => {
         const lowerSearch = searchValue.toLowerCase();
         
         switch(searchField) {
-          case 'all':
-            return user.name.toLowerCase().includes(lowerSearch) ||
-                   user.studentId.toLowerCase().includes(lowerSearch) ||
-                   user.birthDate.includes(searchValue) ||
-                   user.email.toLowerCase().includes(lowerSearch) ||
-                   user.id.toLowerCase().includes(lowerSearch);
           case 'id':
             return user.id.toLowerCase().includes(lowerSearch);
           case 'name':
@@ -733,7 +932,6 @@ const UserListPage: React.FC = () => {
             size="large"
             style={{ width: '180px' }}
           >
-            <Option value="all">전체</Option>
             <Option value="id">Application ID</Option>
             <Option value="name">이름</Option>
             <Option value="studentId">학번</Option>
@@ -742,9 +940,7 @@ const UserListPage: React.FC = () => {
           </Select>
           <Search
             placeholder={
-              searchField === 'all' 
-                ? '전체 필드에서 검색' 
-                : searchField === 'id'
+              searchField === 'id'
                 ? 'Application ID로 검색'
                 : searchField === 'name'
                 ? '이름으로 검색'
@@ -853,7 +1049,7 @@ const UserListPage: React.FC = () => {
                 onClick={() => {
                   form.resetFields();
                   setSearchText('');
-                  setSearchField('all');
+                  setSearchField('선택');
                   setDisplayUsers(users);
                 }}
               >
@@ -891,7 +1087,7 @@ const UserListPage: React.FC = () => {
             showQuickJumper: true,
             showTotal: (total, range) => `${range[0]}-${range[1]} / 총 ${total}개`,
           }}
-          scroll={{ x: 1200 }}
+          scroll={{ x: 1600 }}
         />
       </Card>
 
