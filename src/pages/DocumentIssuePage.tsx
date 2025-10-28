@@ -80,16 +80,6 @@ const DocumentIssuePage: React.FC = () => {
         setLoading(false);
       });
   }, []);
-
-  // 기존 하드코딩 데이터 (더 이상 사용 안함)
-  const _oldData = [
-    { 
-      id: 4, 
-      name: '최지영', 
-      studentId: '2024004',
-      email: 'choi@example.com',
-      university: '서울대학교',
-      degreeType: '학위',
       visaType: 'D-2',
       documentType: '통합신청서',
       immigrationNumber: '2511_서울대학교_D-2_학위_0001',
