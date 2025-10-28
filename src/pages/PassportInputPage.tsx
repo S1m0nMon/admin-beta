@@ -21,7 +21,8 @@ interface User {
   progressStatus: string;
   university: string;
   degreeType: string;
-  needsPassportInput: boolean;
+  visaInquiryStatus: 'success' | 'failed' | 'pending';
+  passportReviewed: boolean;
 }
 
 const PassportInputPage: React.FC = () => {
@@ -40,41 +41,26 @@ const PassportInputPage: React.FC = () => {
           header: true,
           skipEmptyLines: true,
           complete: (results) => {
-            const parsedUsers = (results.data as any[]).map(row => {
-              // 여권 정보 입력이 필요한지 체크 (여권사본이 검토대기중이거나 진행상황이 "여권 정보 입력 대기")
-              let needsPassportInput = false;
-              if (row.documentStatuses) {
-                const docs = row.documentStatuses.split('|');
-                const passportDoc = docs.find((d: string) => d.startsWith('여권사본'));
-                if (passportDoc) {
-                  const [, status] = passportDoc.split(':');
-                  needsPassportInput = status?.trim() === '검토대기중' || !status;
-                }
-              }
-              if (row.progressStatus === '여권 정보 입력 대기') {
-                needsPassportInput = true;
-              }
-              
-              return {
-                id: row.id,
-                studentId: row.studentId,
-                name: row.name,
-                birthDate: row.birthDate,
-                email: row.email,
-                passportNumber: row.passportNumber || '',
-                passportExpiry: '',
-                passportIssueDate: '',
-                lastName: row.name?.split(' ')[0] || '',
-                firstName: row.name?.split(' ').slice(1).join(' ') || '',
-                nationality: row.nationality || '대한민국',
-                progressStatus: row.progressStatus,
-                university: row.university,
-                degreeType: row.degreeType,
-                needsPassportInput: needsPassportInput
-              };
-            });
+            const parsedUsers = (results.data as any[]).map(row => ({
+              id: row.id,
+              studentId: row.studentId,
+              name: row.name,
+              birthDate: row.birthDate,
+              email: row.email,
+              passportNumber: row.passportNumber || '',
+              passportExpiry: '',
+              passportIssueDate: '',
+              lastName: row.name?.split(' ')[0] || '',
+              firstName: row.name?.split(' ').slice(1).join(' ') || '',
+              nationality: row.nationality || '대한민국',
+              progressStatus: row.progressStatus,
+              university: row.university,
+              degreeType: row.degreeType,
+              visaInquiryStatus: (row.visaInquiryStatus || 'pending') as 'success' | 'failed' | 'pending',
+              passportReviewed: row.passportReviewed === 'true'
+            }));
             setUsers(parsedUsers);
-            setFilteredUsers(parsedUsers.filter(u => u.needsPassportInput));
+            setFilteredUsers(parsedUsers.filter(u => u.visaInquiryStatus === 'failed' && !u.passportReviewed));
             setLoading(false);
           },
           error: () => {
@@ -98,43 +84,30 @@ const PassportInputPage: React.FC = () => {
       width: 120,
     },
     {
-      title: '학번',
-      dataIndex: 'studentId',
-      key: 'studentId',
-      width: 100,
-    },
-    {
       title: '이메일',
       dataIndex: 'email',
       key: 'email',
       width: 200,
     },
     {
-      title: '대학교',
-      dataIndex: 'university',
-      key: 'university',
-      width: 120,
-    },
-    {
-      title: '학위구분',
-      dataIndex: 'degreeType',
-      key: 'degreeType',
+      title: '사증 조회',
+      dataIndex: 'visaInquiryStatus',
+      key: 'visaInquiryStatus',
       width: 100,
-      render: (type: string) => {
-        let color = '#1890ff';
-        if (type === '교환') color = '#52c41a';
-        else if (type === '한국어연수') color = '#fa8c16';
-        return <Text style={{ color, fontWeight: 500 }}>{type}</Text>;
-      },
+      render: (status: string) => (
+        <Tag color={status === 'success' ? 'green' : status === 'failed' ? 'red' : 'orange'}>
+          {status === 'success' ? '성공' : status === 'failed' ? '실패' : '대기중'}
+        </Tag>
+      ),
     },
     {
-      title: '진행상황',
-      dataIndex: 'progressStatus',
-      key: 'progressStatus',
-      width: 150,
-      render: (status: string) => (
-        <Tag color={status === '여권 정보 입력 대기' ? 'orange' : 'default'}>
-          {status}
+      title: '여권 검토',
+      dataIndex: 'passportReviewed',
+      key: 'passportReviewed',
+      width: 100,
+      render: (reviewed: boolean) => (
+        <Tag color={reviewed ? 'green' : 'red'}>
+          {reviewed ? '완료' : '미완료'}
         </Tag>
       ),
     },
@@ -197,8 +170,8 @@ const PassportInputPage: React.FC = () => {
 
   const handleSearch = (value: string) => {
     if (!value) {
-      // 검색어가 없으면 기본 필터 적용 (여권 정보 입력 필요)
-      setFilteredUsers(users.filter(user => user.needsPassportInput));
+      // 검색어가 없으면 기본 필터 적용 (사증 조회 실패 + 여권 미검토)
+      setFilteredUsers(users.filter(user => user.visaInquiryStatus === 'failed' && !user.passportReviewed));
       setIsSearchMode(false);
       return;
     }
@@ -229,7 +202,7 @@ const PassportInputPage: React.FC = () => {
           <Title level={2}>여권 정보 입력</Title>
           {!isSearchMode && (
             <Text type="secondary" style={{ fontSize: '14px' }}>
-              여권 정보 입력이 필요한 학생들을 우선적으로 표시합니다
+              사증 조회에 실패했고 여권 정보가 미검토인 학생들을 우선적으로 표시합니다
             </Text>
           )}
         </div>
