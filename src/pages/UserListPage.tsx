@@ -49,12 +49,21 @@ const UserListPage: React.FC = () => {
   const navigate = useNavigate();
   const [form] = Form.useForm();
   const [searchText, setSearchText] = useState<string>('');
+  const [searchField, setSearchField] = useState<string>('all');
   const [supplementModalVisible, setSupplementModalVisible] = useState<boolean>(false);
   const [selectedUserForSupplement, setSelectedUserForSupplement] = useState<User | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
   const [users, setUsers] = useState<User[]>([]);
   const [displayUsers, setDisplayUsers] = useState<User[]>([]);
+
+  // 검색 필드가 변경되면 검색 다시 적용
+  useEffect(() => {
+    if (searchText) {
+      applyFilters(searchText, form.getFieldsValue());
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchField]);
 
   // CSV에서 사용자 데이터 로드
   useEffect(() => {
@@ -537,14 +546,32 @@ const UserListPage: React.FC = () => {
   const applyFilters = (searchValue: string, filterValues: any) => {
     let filtered = [...users];
 
-    // 검색 필터
+    // 검색 필터 (선택된 필드 기반)
     if (searchValue) {
-      filtered = filtered.filter(user =>
-        user.name.includes(searchValue) ||
-        user.studentId.includes(searchValue) ||
-        user.birthDate.includes(searchValue) ||
-        user.email.includes(searchValue)
-      );
+      filtered = filtered.filter(user => {
+        const lowerSearch = searchValue.toLowerCase();
+        
+        switch(searchField) {
+          case 'all':
+            return user.name.toLowerCase().includes(lowerSearch) ||
+                   user.studentId.toLowerCase().includes(lowerSearch) ||
+                   user.birthDate.includes(searchValue) ||
+                   user.email.toLowerCase().includes(lowerSearch) ||
+                   user.id.toLowerCase().includes(lowerSearch);
+          case 'id':
+            return user.id.toLowerCase().includes(lowerSearch);
+          case 'name':
+            return user.name.toLowerCase().includes(lowerSearch);
+          case 'studentId':
+            return user.studentId.toLowerCase().includes(lowerSearch);
+          case 'birthDate':
+            return user.birthDate.includes(searchValue);
+          case 'email':
+            return user.email.toLowerCase().includes(lowerSearch);
+          default:
+            return true;
+        }
+      });
     }
 
     // 대학교 필터 (multi select)
@@ -699,14 +726,41 @@ const UserListPage: React.FC = () => {
 
       {/* 검색 영역 */}
       <Card size="small" style={{ marginBottom: '16px' }}>
-        <Search
-          placeholder="이름, 학번, 생년월일, 이메일로 검색"
-          allowClear
-          onSearch={handleSearch}
-          size="large"
-          style={{ width: '100%' }}
-          prefix={<SearchOutlined />}
-        />
+        <Input.Group compact style={{ display: 'flex' }}>
+          <Select
+            value={searchField}
+            onChange={setSearchField}
+            size="large"
+            style={{ width: '180px' }}
+          >
+            <Option value="all">전체</Option>
+            <Option value="id">Application ID</Option>
+            <Option value="name">이름</Option>
+            <Option value="studentId">학번</Option>
+            <Option value="birthDate">생년월일</Option>
+            <Option value="email">이메일</Option>
+          </Select>
+          <Search
+            placeholder={
+              searchField === 'all' 
+                ? '전체 필드에서 검색' 
+                : searchField === 'id'
+                ? 'Application ID로 검색'
+                : searchField === 'name'
+                ? '이름으로 검색'
+                : searchField === 'studentId'
+                ? '학번으로 검색'
+                : searchField === 'birthDate'
+                ? '생년월일로 검색 (YYYY-MM-DD)'
+                : '이메일로 검색'
+            }
+            allowClear
+            onSearch={handleSearch}
+            size="large"
+            style={{ flex: 1 }}
+            prefix={<SearchOutlined />}
+          />
+        </Input.Group>
       </Card>
 
       {/* 필터 영역 */}
@@ -799,6 +853,7 @@ const UserListPage: React.FC = () => {
                 onClick={() => {
                   form.resetFields();
                   setSearchText('');
+                  setSearchField('all');
                   setDisplayUsers(users);
                 }}
               >
