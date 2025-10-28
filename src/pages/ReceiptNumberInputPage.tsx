@@ -140,7 +140,7 @@ const ReceiptNumberInputPage: React.FC = () => {
     form.setFieldsValue({
       receiptNumber: user.receiptNumber || '',
       serialNumber: user.serialNumber || '',
-      paymentDate: user.paymentDate ? dayjs(user.paymentDate) : null,
+      paymentDate: user.paymentDate && user.paymentDate.trim() !== '' ? dayjs(user.paymentDate) : null,
     });
     setIsManualInputModalVisible(true);
   };
