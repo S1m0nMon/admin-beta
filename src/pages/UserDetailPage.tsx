@@ -58,6 +58,8 @@ const UserDetailPage: React.FC = () => {
   const [selectedDocumentType, setSelectedDocumentType] = useState<string>('전체');
   const [form] = Form.useForm();
   const [immigrationNumberSerial, setImmigrationNumberSerial] = useState<string>('');
+  const [remarks, setRemarks] = useState<string>('');
+  const [isSavingRemarks, setIsSavingRemarks] = useState<boolean>(false);
 
   // 샘플 데이터 (더 이상 사용 안함 - CSV에서 로드)
   const _sampleUsers: User[] = [
@@ -253,6 +255,7 @@ const UserDetailPage: React.FC = () => {
               };
 
               setUser(userData);
+              setRemarks(userData.remarks || '');
 
               // 출입국 연번에서 숫자 부분만 추출
               let serial = '';
@@ -273,7 +276,6 @@ const UserDetailPage: React.FC = () => {
                 studentId: userData.studentId,
                 degreeType: userData.degreeType,
                 immigrationNumberSerial: serial,
-                remarks: userData.remarks || '',
               });
             }
             setLoading(false);
@@ -330,6 +332,18 @@ const UserDetailPage: React.FC = () => {
   const handleCopy = (text: string, label: string) => {
     navigator.clipboard.writeText(text);
     message.success(`${label}가 복사되었습니다.`);
+  };
+
+  const handleRemarksSave = () => {
+    setIsSavingRemarks(true);
+    // TODO: 실제 저장 로직 구현 (CSV 업데이트 또는 API 호출)
+    setTimeout(() => {
+      if (user) {
+        setUser({ ...user, remarks });
+      }
+      message.success('비고가 저장되었습니다.');
+      setIsSavingRemarks(false);
+    }, 500);
   };
 
   // 정보 행 컴포넌트
@@ -579,35 +593,42 @@ const UserDetailPage: React.FC = () => {
                   {/* 비고 섹션 */}
                   <Card 
                     size="small" 
-                    title={<Text strong>비고</Text>}
-                    style={{ marginTop: '16px' }}
+                    title={<Text strong style={{ fontSize: '14px' }}>비고</Text>}
+                    style={{ 
+                      marginTop: '16px',
+                      borderRadius: '8px',
+                      height: '240px',
+                      display: 'flex',
+                      flexDirection: 'column'
+                    }}
+                    bodyStyle={{ 
+                      flex: 1,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '12px',
+                      padding: '16px'
+                    }}
                   >
-                    <div style={{ 
-                      minHeight: '120px',
-                      padding: '12px',
-                      background: user.remarks ? '#fafafa' : '#f5f5f5',
-                      borderRadius: '4px',
-                      border: '1px solid #d9d9d9',
-                      whiteSpace: 'pre-wrap',
-                      lineHeight: '1.6'
-                    }}>
-                      {user.remarks ? (
-                        <Text>{user.remarks}</Text>
-                      ) : (
-                        <Text type="secondary" italic>비고가 없습니다.</Text>
-                      )}
-                    </div>
-                    <div style={{ 
-                      marginTop: '12px',
-                      padding: '8px 12px',
-                      background: '#e6f7ff',
-                      borderRadius: '4px',
-                      border: '1px solid #91d5ff'
-                    }}>
-                      <Text type="secondary" style={{ fontSize: '12px' }}>
-                        💡 비고는 관리자만 볼 수 있는 메모입니다. 학생에게는 표시되지 않습니다.
-                      </Text>
-                    </div>
+                    <Input.TextArea
+                      value={remarks}
+                      onChange={(e) => setRemarks(e.target.value)}
+                      placeholder="비고를 입력하세요"
+                      maxLength={500}
+                      showCount
+                      style={{
+                        flex: 1,
+                        resize: 'none',
+                        fontSize: '14px'
+                      }}
+                    />
+                    <Button 
+                      type="primary"
+                      onClick={handleRemarksSave}
+                      loading={isSavingRemarks}
+                      block
+                    >
+                      저장
+                    </Button>
                   </Card>
                 </Col>
 
@@ -1358,19 +1379,6 @@ const UserDetailPage: React.FC = () => {
             </Col>
           </Row>
 
-          <Divider orientation="left">비고</Divider>
-          <Form.Item
-            name="remarks"
-            label="비고"
-            extra={<Text type="secondary" style={{ fontSize: '11px' }}>관리자만 볼 수 있는 메모입니다. 학생에게는 표시되지 않습니다.</Text>}
-          >
-            <Input.TextArea 
-              placeholder="이 학생에 대한 특이사항이나 주의사항을 입력하세요"
-              rows={4}
-              maxLength={500}
-              showCount
-            />
-          </Form.Item>
         </Form>
       </Modal>
     </div>
