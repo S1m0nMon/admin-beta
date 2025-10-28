@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Table, Button, Tag, Typography, Card, Input, Select, Row, Col, Form, Modal, Spin, message, Checkbox, Dropdown, Menu } from 'antd';
+import { Table, Button, Tag, Typography, Card, Input, Select, Row, Col, Form, Modal, Spin, message, Checkbox, Dropdown, Menu, Tooltip } from 'antd';
 import { SearchOutlined, FilterOutlined, ExclamationCircleOutlined, CheckCircleOutlined, CloseCircleOutlined, DownloadOutlined, DownOutlined } from '@ant-design/icons';
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
@@ -29,6 +29,7 @@ interface User {
   feePaymentDate?: string;
   foreignerRegistrationNumber?: string;
   round?: '1' | '2' | 'invalid';
+  remarks?: string;
   passportInfo?: {
     passportNumber: string;
     passportExpiry: string;
@@ -52,6 +53,8 @@ const UserListPage: React.FC = () => {
   const [searchField, setSearchField] = useState<string>('선택');
   const [supplementModalVisible, setSupplementModalVisible] = useState<boolean>(false);
   const [selectedUserForSupplement, setSelectedUserForSupplement] = useState<User | null>(null);
+  const [remarksModalVisible, setRemarksModalVisible] = useState<boolean>(false);
+  const [selectedUserForRemarks, setSelectedUserForRemarks] = useState<User | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
   const [users, setUsers] = useState<User[]>([]);
@@ -140,6 +143,7 @@ const UserListPage: React.FC = () => {
                 serialNumber: row.serialNumber || undefined,
                 feePaymentDate: row.feePaymentDate || undefined,
                 round: row.round as '1' | '2' | 'invalid' || '1',
+                remarks: row.remarks || undefined,
                 passportInfo: row.passportNumber ? {
                   passportNumber: row.passportNumber,
                   passportExpiry: row.passportExpiry || '',
@@ -704,15 +708,25 @@ const UserListPage: React.FC = () => {
       },
     },
     {
-      title: '출입국 연번',
+      title: '연번',
       dataIndex: 'immigrationNumber',
       key: 'immigrationNumber',
-      width: 200,
-      render: (number: string) => number ? (
-        <Text style={{ fontSize: '12px' }}>{number}</Text>
-      ) : (
-        <Text type="secondary">-</Text>
-      ),
+      width: 100,
+      align: 'center' as const,
+      render: (number: string) => {
+        if (!number) return <Text type="secondary">-</Text>;
+        
+        // 마지막 숫자 부분만 추출 (예: 2511_서울대학교_D-2_학위_0001 → 1)
+        const parts = number.split('_');
+        const lastPart = parts[parts.length - 1];
+        const serialNumber = parseInt(lastPart, 10);
+        
+        return (
+          <Tooltip title={number}>
+            <Text strong style={{ fontSize: '14px' }}>{serialNumber}</Text>
+          </Tooltip>
+        );
+      },
     },
     {
       title: '결제여부',
@@ -744,6 +758,38 @@ const UserListPage: React.FC = () => {
         ) : (
           <CloseCircleOutlined style={{ fontSize: '18px', color: '#d9d9d9' }} />
         )
+    },
+    {
+      title: '비고',
+      key: 'remarks',
+      width: 200,
+      render: (_: any, record: User) => {
+        if (!record.remarks) {
+          return <Text type="secondary">-</Text>;
+        }
+        
+        const preview = record.remarks.length > 30 
+          ? record.remarks.substring(0, 30) + '...' 
+          : record.remarks;
+        
+        return (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Text ellipsis style={{ flex: 1, maxWidth: '150px' }}>
+              {preview}
+            </Text>
+            <Button 
+              type="link" 
+              size="small"
+              onClick={() => {
+                setSelectedUserForRemarks(record);
+                setRemarksModalVisible(true);
+              }}
+            >
+              전체보기
+            </Button>
+          </div>
+        );
+      }
     },
   ];
 
@@ -837,6 +883,14 @@ const UserListPage: React.FC = () => {
       if (user.round === '1') roundText = '1차';
       else if (user.round === '2') roundText = '2차';
       
+      // 출입국 연번 숫자만 추출
+      let immigrationSerial = '-';
+      if (user.immigrationNumber) {
+        const parts = user.immigrationNumber.split('_');
+        const lastPart = parts[parts.length - 1];
+        immigrationSerial = String(parseInt(lastPart, 10));
+      }
+      
       return {
         'Application ID': user.id,
         '학번': user.studentId,
@@ -852,11 +906,13 @@ const UserListPage: React.FC = () => {
         '결제여부': user.paymentStatus === 'paid' ? '결제완료' : '미결제',
         '결제일': user.paymentDate || '-',
         '외국인등록번호': user.foreignerRegistrationNumber || '-',
-        '출입국 연번': user.immigrationNumber || '-',
+        '출입국 연번': immigrationSerial,
+        '출입국 연번 (전체)': user.immigrationNumber || '-',
         '여권번호': user.passportInfo?.passportNumber || '-',
         '관납료 영수번호': user.receiptNumber || '-',
         '관납료 일련번호': user.serialNumber || '-',
         '관납료 납부일': user.feePaymentDate || '-',
+        '비고': user.remarks || '',
         '가입일': user.createdAt,
       };
     });
@@ -880,11 +936,13 @@ const UserListPage: React.FC = () => {
       { wch: 10 },  // 결제여부
       { wch: 12 },  // 결제일
       { wch: 18 },  // 외국인등록번호
-      { wch: 35 },  // 출입국 연번
+      { wch: 8 },   // 출입국 연번 (숫자)
+      { wch: 35 },  // 출입국 연번 (전체)
       { wch: 15 },  // 여권번호
       { wch: 18 },  // 관납료 영수번호
       { wch: 18 },  // 관납료 일련번호
       { wch: 12 },  // 관납료 납부일
+      { wch: 40 },  // 비고
       { wch: 12 },  // 가입일
     ];
 
@@ -1095,7 +1153,7 @@ const UserListPage: React.FC = () => {
             showQuickJumper: true,
             showTotal: (total, range) => `${range[0]}-${range[1]} / 총 ${total}개`,
           }}
-          scroll={{ x: 1600 }}
+          scroll={{ x: 1600, y: 600 }}
         />
       </Card>
 
@@ -1232,6 +1290,76 @@ const UserListPage: React.FC = () => {
                 위 서류에 대한 보완이 완료되면 진행상황이 자동으로 업데이트됩니다.
               </Text>
             </Card>
+          </div>
+        )}
+      </Modal>
+
+      {/* 비고 상세 모달 */}
+      <Modal
+        title={
+          selectedUserForRemarks && (
+            <div>
+              <Text strong>{selectedUserForRemarks.name}</Text>
+              <Text type="secondary" style={{ marginLeft: '8px', fontSize: '13px' }}>
+                ({selectedUserForRemarks.id})
+              </Text>
+            </div>
+          )
+        }
+        open={remarksModalVisible}
+        onCancel={() => setRemarksModalVisible(false)}
+        footer={[
+          <Button key="close" type="primary" onClick={() => setRemarksModalVisible(false)}>
+            확인
+          </Button>
+        ]}
+        width={600}
+      >
+        {selectedUserForRemarks && (
+          <div>
+            <div style={{ 
+              marginBottom: '16px',
+              padding: '12px',
+              background: '#f0f9ff',
+              borderRadius: '4px',
+              border: '1px solid #91d5ff'
+            }}>
+              <Row gutter={[16, 8]}>
+                <Col span={12}>
+                  <Text type="secondary" style={{ fontSize: '12px' }}>이메일</Text>
+                  <div><Text>{selectedUserForRemarks.email}</Text></div>
+                </Col>
+                <Col span={12}>
+                  <Text type="secondary" style={{ fontSize: '12px' }}>대학교</Text>
+                  <div><Text>{selectedUserForRemarks.university}</Text></div>
+                </Col>
+              </Row>
+            </div>
+
+            <div style={{ 
+              padding: '16px',
+              background: '#fafafa',
+              borderRadius: '4px',
+              border: '1px solid #d9d9d9',
+              minHeight: '120px',
+              whiteSpace: 'pre-wrap',
+              lineHeight: '1.6'
+            }}>
+              <Text strong style={{ display: 'block', marginBottom: '8px' }}>비고 내용</Text>
+              <Text>{selectedUserForRemarks.remarks || '비고가 없습니다.'}</Text>
+            </div>
+
+            <div style={{ 
+              marginTop: '16px',
+              padding: '12px',
+              background: '#e6f7ff',
+              borderRadius: '4px',
+              border: '1px solid #91d5ff'
+            }}>
+              <Text type="secondary" style={{ fontSize: '12px' }}>
+                💡 비고 수정은 사용자 상세 페이지에서 가능합니다.
+              </Text>
+            </div>
           </div>
         )}
       </Modal>

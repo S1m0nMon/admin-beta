@@ -26,6 +26,7 @@ interface User {
   receiptNumber?: string;
   serialNumber?: string;
   feePaymentDate?: string;
+  remarks?: string;
   passportInfo?: {
     passportNumber: string;
     passportExpiry: string;
@@ -225,6 +226,7 @@ const UserDetailPage: React.FC = () => {
                 receiptNumber: foundUser.receiptNumber || undefined,
                 serialNumber: foundUser.serialNumber || undefined,
                 feePaymentDate: foundUser.feePaymentDate || undefined,
+                remarks: foundUser.remarks || undefined,
                 passportInfo: foundUser.passportNumber ? {
                   passportNumber: foundUser.passportNumber,
                   passportExpiry: '',
@@ -271,6 +273,7 @@ const UserDetailPage: React.FC = () => {
                 studentId: userData.studentId,
                 degreeType: userData.degreeType,
                 immigrationNumberSerial: serial,
+                remarks: userData.remarks || '',
               });
             }
             setLoading(false);
@@ -443,9 +446,16 @@ const UserDetailPage: React.FC = () => {
                         </Button>
                       </div>
                     }
-                    style={{ height: '100%' }}
+                    style={{ maxHeight: '500px' }}
                   >
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+                    <div style={{ 
+                      display: 'flex', 
+                      flexDirection: 'column', 
+                      gap: '24px',
+                      maxHeight: '450px',
+                      overflowY: 'auto',
+                      paddingRight: '8px'
+                    }}>
                       {/* 개인 정보 */}
                       <div>
                         <Title level={5} style={{ 
@@ -564,6 +574,40 @@ const UserDetailPage: React.FC = () => {
                         background: #fafafa;
                       }
                     `}</style>
+                  </Card>
+
+                  {/* 비고 섹션 */}
+                  <Card 
+                    size="small" 
+                    title={<Text strong>비고</Text>}
+                    style={{ marginTop: '16px' }}
+                  >
+                    <div style={{ 
+                      minHeight: '120px',
+                      padding: '12px',
+                      background: user.remarks ? '#fafafa' : '#f5f5f5',
+                      borderRadius: '4px',
+                      border: '1px solid #d9d9d9',
+                      whiteSpace: 'pre-wrap',
+                      lineHeight: '1.6'
+                    }}>
+                      {user.remarks ? (
+                        <Text>{user.remarks}</Text>
+                      ) : (
+                        <Text type="secondary" italic>비고가 없습니다.</Text>
+                      )}
+                    </div>
+                    <div style={{ 
+                      marginTop: '12px',
+                      padding: '8px 12px',
+                      background: '#e6f7ff',
+                      borderRadius: '4px',
+                      border: '1px solid #91d5ff'
+                    }}>
+                      <Text type="secondary" style={{ fontSize: '12px' }}>
+                        💡 비고는 관리자만 볼 수 있는 메모입니다. 학생에게는 표시되지 않습니다.
+                      </Text>
+                    </div>
                   </Card>
                 </Col>
 
@@ -1313,6 +1357,20 @@ const UserDetailPage: React.FC = () => {
               </Form.Item>
             </Col>
           </Row>
+
+          <Divider orientation="left">비고</Divider>
+          <Form.Item
+            name="remarks"
+            label="비고"
+            extra={<Text type="secondary" style={{ fontSize: '11px' }}>관리자만 볼 수 있는 메모입니다. 학생에게는 표시되지 않습니다.</Text>}
+          >
+            <Input.TextArea 
+              placeholder="이 학생에 대한 특이사항이나 주의사항을 입력하세요"
+              rows={4}
+              maxLength={500}
+              showCount
+            />
+          </Form.Item>
         </Form>
       </Modal>
     </div>
