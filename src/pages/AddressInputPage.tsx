@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { Card, Input, Button, Row, Col, Typography, Form, Table, Space, Tag, message, Carousel } from 'antd';
+import React, { useState, useEffect } from 'react';
+import { Card, Input, Button, Row, Col, Typography, Form, Table, Space, Tag, message, Carousel, Spin } from 'antd';
 import { SearchOutlined, EditOutlined, HomeOutlined } from '@ant-design/icons';
+import Papa from 'papaparse';
 
 const { Title, Text } = Typography;
 const { Search } = Input;
@@ -20,11 +21,46 @@ interface User {
 }
 
 const AddressInputPage: React.FC = () => {
+  const [loading, setLoading] = useState<boolean>(true);
+  const [users, setUsers] = useState<User[]>([]);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [form] = Form.useForm();
 
-  // 샘플 데이터
-  const sampleUsers: User[] = [
+  // CSV 로드
+  useEffect(() => {
+    setLoading(true);
+    fetch('/sample-users.csv')
+      .then(response => response.text())
+      .then(csvText => {
+        Papa.parse(csvText, {
+          header: true,
+          skipEmptyLines: true,
+          complete: (results) => {
+            const parsedUsers = (results.data as any[]).map(row => ({
+              id: row.id,
+              studentId: row.studentId,
+              name: row.name,
+              birthDate: row.birthDate,
+              email: row.email,
+              address: '',
+              phone: row.phone || '',
+              visaStatus: 'pending' as const,
+              addressReviewed: false,
+              residenceDocumentSubmitted: true,
+              residenceDocuments: []
+            }));
+            setUsers(parsedUsers);
+            setFilteredUsers(parsedUsers.filter(u => u.residenceDocumentSubmitted && !u.addressReviewed));
+            setLoading(false);
+          },
+          error: () => setLoading(false)
+        });
+      })
+      .catch(() => setLoading(false));
+  }, []);
+
+  // 샘플 데이터 (더 이상 사용 안함)
+  const _sampleUsers: User[] = [
     {
       id: '1',
       studentId: '2024001',
@@ -200,6 +236,14 @@ const AddressInputPage: React.FC = () => {
     setFilteredUsers(filtered);
     setIsSearchMode(true);
   };
+
+  if (loading) {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '400px' }}>
+        <Spin size="large" tip="사용자 데이터를 불러오는 중..." />
+      </div>
+    );
+  }
 
   return (
     <div>

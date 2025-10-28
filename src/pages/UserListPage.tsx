@@ -667,10 +667,11 @@ const UserListPage: React.FC = () => {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
         <Title level={2}>사용자 관리</Title>
-        <Text type="secondary">사용자 정보 조회 및 관리 (CSV 데이터)</Text>
+        <Text type="secondary">기존의 버드아이 페이지라고 생각해주시면 됩니다.</Text>
       </div>
+
 
       {/* 검색 및 필터 영역 */}
       <Card size="small" style={{ marginBottom: '24px' }}>

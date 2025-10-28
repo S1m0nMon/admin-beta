@@ -575,7 +575,7 @@ const DocumentIssuePage: React.FC = () => {
                     border: '1px solid #91d5ff'
                   }}>
                     <Text type="secondary">
-                      💡 <Text strong>팁:</Text> 전체 다운로드 시 모든 서류가 ZIP 파일로 압축되어 다운로드됩니다.
+                      💡 <Text strong>고민:</Text> PDF 파일로 다운로드하는 게 편할까요? ZIP 파일로 압축해서 다운로드 하는 게 편할까요?
                     </Text>
                   </div>
                 </Card>

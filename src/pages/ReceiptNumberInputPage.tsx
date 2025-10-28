@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { Card, Button, Typography, Table, Tag, Upload, message, Modal, Form, Input, Row, Col } from 'antd';
+import React, { useState, useEffect } from 'react';
+import { Card, Button, Typography, Table, Tag, Upload, message, Modal, Form, Input, Row, Col, Spin } from 'antd';
 import { UploadOutlined, CheckCircleOutlined, CloseCircleOutlined, FileTextOutlined } from '@ant-design/icons';
+import Papa from 'papaparse';
 
 const { Title, Text } = Typography;
 const { Dragger } = Upload;
@@ -25,12 +26,44 @@ interface User {
 }
 
 const ReceiptNumberInputPage: React.FC = () => {
+  const [loading, setLoading] = useState<boolean>(true);
+  const [users, setUsers] = useState<User[]>([]);
   const [isManualInputModalVisible, setIsManualInputModalVisible] = useState<boolean>(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [form] = Form.useForm();
 
-  // 샘플 사용자 데이터 (실제로는 CSV 또는 API에서 로드)
-  const sampleUsers: User[] = [
+  // CSV 로드
+  useEffect(() => {
+    setLoading(true);
+    fetch('/sample-users.csv')
+      .then(response => response.text())
+      .then(csvText => {
+        Papa.parse(csvText, {
+          header: true,
+          skipEmptyLines: true,
+          complete: (results) => {
+            const parsedUsers = (results.data as any[]).map(row => ({
+              id: row.id,
+              name: row.name,
+              passportNumber: row.passportNumber || '',
+              email: row.email,
+              university: row.university,
+              degreeType: row.degreeType,
+              receiptNumber: row.receiptNumber || undefined,
+              serialNumber: row.serialNumber || undefined,
+              paymentDate: row.feePaymentDate || undefined
+            }));
+            setUsers(parsedUsers);
+            setLoading(false);
+          },
+          error: () => setLoading(false)
+        });
+      })
+      .catch(() => setLoading(false));
+  }, []);
+
+  // 샘플 데이터 (더 이상 사용 안함)
+  const _sampleUsers: User[] = [
     {
       id: 'APP-2024-001',
       name: '김철수',
@@ -59,8 +92,6 @@ const ReceiptNumberInputPage: React.FC = () => {
       degreeType: '한국어연수',
     }
   ];
-
-  const [users, setUsers] = useState<User[]>(sampleUsers);
 
   const handleFileUpload = () => {
     // TODO: 실제 파일 파싱 로직 구현
@@ -197,6 +228,14 @@ const ReceiptNumberInputPage: React.FC = () => {
       ),
     },
   ];
+
+  if (loading) {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '400px' }}>
+        <Spin size="large" tip="사용자 데이터를 불러오는 중..." />
+      </div>
+    );
+  }
 
   return (
     <div>

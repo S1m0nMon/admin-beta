@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { Card, Input, Button, Row, Col, Typography, Form, Table, Space, Tag, message, Tooltip } from 'antd';
+import React, { useState, useEffect } from 'react';
+import { Card, Input, Button, Row, Col, Typography, Form, Table, Space, Tag, message, Tooltip, Spin } from 'antd';
 import { SearchOutlined, UserOutlined, EditOutlined, FileSearchOutlined, CalendarOutlined } from '@ant-design/icons';
+import Papa from 'papaparse';
 
 const { Title, Text } = Typography;
 const { Search } = Input;
@@ -22,11 +23,52 @@ interface User {
 }
 
 const PassportInputPage: React.FC = () => {
+  const [loading, setLoading] = useState<boolean>(true);
+  const [users, setUsers] = useState<User[]>([]);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [form] = Form.useForm();
 
-  // 샘플 데이터
-  const sampleUsers: User[] = [
+  // CSV에서 데이터 로드
+  useEffect(() => {
+    setLoading(true);
+    fetch('/sample-users.csv')
+      .then(response => response.text())
+      .then(csvText => {
+        Papa.parse(csvText, {
+          header: true,
+          skipEmptyLines: true,
+          complete: (results) => {
+            const parsedUsers = (results.data as any[]).map(row => ({
+              id: row.id,
+              studentId: row.studentId,
+              name: row.name,
+              birthDate: row.birthDate,
+              email: row.email,
+              passportNumber: row.passportNumber || '',
+              passportExpiry: '',
+              passportIssueDate: '',
+              lastName: row.name?.split(' ')[0] || '',
+              firstName: row.name?.split(' ').slice(1).join(' ') || '',
+              nationality: row.nationality || '대한민국',
+              visaStatus: 'pending' as const,
+              passportReviewed: false
+            }));
+            setUsers(parsedUsers);
+            setFilteredUsers(parsedUsers.filter(u => u.visaStatus === 'failed' && !u.passportReviewed));
+            setLoading(false);
+          },
+          error: () => {
+            setLoading(false);
+          }
+        });
+      })
+      .catch(() => {
+        setLoading(false);
+      });
+  }, []);
+
+  // 샘플 데이터 (더 이상 사용 안함)
+  const _sampleUsers: User[] = [
     {
       id: '1',
       studentId: '2024001',
@@ -89,11 +131,7 @@ const PassportInputPage: React.FC = () => {
     }
   ];
 
-  const [users, setUsers] = useState<User[]>(sampleUsers);
-  const [filteredUsers, setFilteredUsers] = useState<User[]>(() => {
-    // 기본적으로 사증 조회 실패하고 여권 정보 미검토인 사용자들만 표시
-    return sampleUsers.filter(user => user.visaStatus === 'failed' && !user.passportReviewed);
-  });
+  const [filteredUsers, setFilteredUsers] = useState<User[]>([]);
   const [isSearchMode, setIsSearchMode] = useState<boolean>(false);
 
   const columns = [
@@ -201,6 +239,14 @@ const PassportInputPage: React.FC = () => {
     setFilteredUsers(filtered);
     setIsSearchMode(true);
   };
+
+  if (loading) {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '400px' }}>
+        <Spin size="large" tip="사용자 데이터를 불러오는 중..." />
+      </div>
+    );
+  }
 
   return (
     <div>
