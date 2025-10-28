@@ -449,17 +449,17 @@ const UserListPage: React.FC = () => {
       title: '차수',
       dataIndex: 'round',
       key: 'round',
-      width: 80,
+      width: 70,
       align: 'center' as const,
       render: (round: string) => {
         if (round === '1') {
-          return <Tag color="blue">1차</Tag>;
+          return <Text>1차</Text>;
         } else if (round === '2') {
-          return <Tag color="orange" icon={<ExclamationCircleOutlined />}>2차</Tag>;
+          return <Text>2차</Text>;
         } else if (round === 'invalid') {
-          return <Tag color="red" icon={<CloseCircleOutlined />}>무효</Tag>;
+          return <Text type="secondary">-</Text>;
         }
-        return <Tag color="blue">1차</Tag>;
+        return <Text>1차</Text>;
       },
     },
     {
@@ -607,9 +607,9 @@ const UserListPage: React.FC = () => {
   const handleExcelDownload = () => {
     // 현재 표시된 사용자 데이터를 Excel로 변환
     const excelData = displayUsers.map(user => {
-      let roundText = '1차';
-      if (user.round === '2') roundText = '2차';
-      else if (user.round === 'invalid') roundText = '무효';
+      let roundText = '-';
+      if (user.round === '1') roundText = '1차';
+      else if (user.round === '2') roundText = '2차';
       
       return {
         'Application ID': user.id,
@@ -650,7 +650,7 @@ const UserListPage: React.FC = () => {
       { wch: 12 },  // 대학교
       { wch: 12 },  // 학위구분
       { wch: 18 },  // 진행상황
-      { wch: 8 },   // 차수
+      { wch: 6 },   // 차수
       { wch: 10 },  // 결제여부
       { wch: 12 },  // 결제일
       { wch: 18 },  // 외국인등록번호
@@ -774,7 +774,6 @@ const UserListPage: React.FC = () => {
                 <Select placeholder="차수" allowClear style={{ width: '100%' }}>
                   <Option value="1">1차</Option>
                   <Option value="2">2차</Option>
-                  <Option value="invalid">무효</Option>
                 </Select>
               </Form.Item>
             </Col>
