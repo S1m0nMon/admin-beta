@@ -50,8 +50,8 @@ const PassportInputPage: React.FC = () => {
               lastName: row.name?.split(' ')[0] || '',
               firstName: row.name?.split(' ').slice(1).join(' ') || '',
               nationality: row.nationality || '대한민국',
-              visaStatus: 'pending' as const,
-              passportReviewed: false
+              visaStatus: (row.visaStatus || 'pending') as 'success' | 'failed' | 'pending',
+              passportReviewed: row.passportReviewed === 'true'
             }));
             setUsers(parsedUsers);
             setFilteredUsers(parsedUsers.filter(u => u.visaStatus === 'failed' && !u.passportReviewed));
