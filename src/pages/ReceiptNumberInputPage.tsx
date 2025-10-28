@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Button, Typography, Table, Tag, Upload, message, Modal, Form, Input, Row, Col, Spin } from 'antd';
-import { UploadOutlined, CheckCircleOutlined, CloseCircleOutlined, FileTextOutlined } from '@ant-design/icons';
+import { Card, Button, Typography, Table, Tag, Upload, message, Modal, Form, Input, Row, Col, Spin, Tabs } from 'antd';
+import { UploadOutlined, CheckCircleOutlined, CloseCircleOutlined, FileTextOutlined, EditOutlined, InboxOutlined } from '@ant-design/icons';
 import Papa from 'papaparse';
 
 const { Title, Text } = Typography;
@@ -17,12 +17,15 @@ interface User {
   id: string;
   name: string;
   passportNumber: string;
+  birthDate?: string;
   email: string;
   university: string;
   degreeType: string;
   receiptNumber?: string;
   serialNumber?: string;
   paymentDate?: string;
+  paymentStatus?: string;
+  immigrationNumber?: string;
 }
 
 const ReceiptNumberInputPage: React.FC = () => {
@@ -46,12 +49,15 @@ const ReceiptNumberInputPage: React.FC = () => {
               id: row.id,
               name: row.name,
               passportNumber: row.passportNumber || '',
+              birthDate: row.birthDate || '',
               email: row.email,
               university: row.university,
               degreeType: row.degreeType,
               receiptNumber: row.receiptNumber || undefined,
               serialNumber: row.serialNumber || undefined,
-              paymentDate: row.feePaymentDate || undefined
+              paymentDate: row.feePaymentDate || undefined,
+              paymentStatus: row.paymentStatus || undefined,
+              immigrationNumber: row.immigrationNumber || undefined
             }));
             setUsers(parsedUsers);
             setLoading(false);
@@ -153,7 +159,84 @@ const ReceiptNumberInputPage: React.FC = () => {
     });
   };
 
-  const columns = [
+  // 수기 입력 대상자 필터링: 결제 완료 OR 출입국 연번 있음 AND 영수번호 없음
+  const manualInputTargets = users.filter(user => 
+    (user.paymentStatus === 'paid' || user.immigrationNumber) && !user.receiptNumber
+  );
+
+  // 수기 입력용 컬럼 (생년월일 포함)
+  const manualInputColumns = [
+    {
+      title: '이름',
+      dataIndex: 'name',
+      key: 'name',
+      width: 120,
+      render: (text: string) => <Text strong>{text}</Text>
+    },
+    {
+      title: '여권번호',
+      dataIndex: 'passportNumber',
+      key: 'passportNumber',
+      width: 120,
+    },
+    {
+      title: '생년월일',
+      dataIndex: 'birthDate',
+      key: 'birthDate',
+      width: 110,
+    },
+    {
+      title: '대학교',
+      dataIndex: 'university',
+      key: 'university',
+      width: 120,
+    },
+    {
+      title: '학위구분',
+      dataIndex: 'degreeType',
+      key: 'degreeType',
+      width: 100,
+      render: (type: string) => {
+        let color = '#1890ff';
+        if (type === '교환') color = '#52c41a';
+        else if (type === '한국어연수') color = '#fa8c16';
+        return <Text style={{ color, fontWeight: 500 }}>{type}</Text>;
+      },
+    },
+    {
+      title: '상태',
+      key: 'status',
+      width: 120,
+      render: (_: any, record: User) => (
+        <>
+          {record.paymentStatus === 'paid' && (
+            <Tag color="green" style={{ marginBottom: 4 }}>결제완료</Tag>
+          )}
+          {record.immigrationNumber && (
+            <Tag color="blue" style={{ marginBottom: 4 }}>출입국연번</Tag>
+          )}
+        </>
+      )
+    },
+    {
+      title: '액션',
+      key: 'action',
+      width: 100,
+      fixed: 'right' as const,
+      render: (_: any, record: User) => (
+        <Button 
+          size="small" 
+          icon={<EditOutlined />}
+          onClick={() => handleManualInput(record)}
+        >
+          입력
+        </Button>
+      ),
+    },
+  ];
+
+  // 전체 목록용 컬럼 (기존)
+  const allUsersColumns = [
     {
       title: '이름',
       dataIndex: 'name',
@@ -214,7 +297,7 @@ const ReceiptNumberInputPage: React.FC = () => {
         record.receiptNumber ? (
           <Tag color="success" icon={<CheckCircleOutlined />}>완료</Tag>
         ) : (
-          <Tag color="default" icon={<CloseCircleOutlined />}>미납</Tag>
+          <Tag color="default" icon={<CloseCircleOutlined />}>미입력</Tag>
         )
     },
     {
@@ -242,61 +325,114 @@ const ReceiptNumberInputPage: React.FC = () => {
       <div style={{ marginBottom: '24px' }}>
         <Title level={2}>관납료 영수번호 입력</Title>
         <Text type="secondary">
-          은행 영수증 파일을 업로드하거나 수동으로 영수번호를 입력할 수 있습니다.
+          대량이체명세서 파일을 업로드하거나 수동으로 영수번호를 입력할 수 있습니다.
         </Text>
       </div>
 
-      {/* 파일 업로드 영역 */}
-      <Card size="small" style={{ marginBottom: '24px' }}>
-        <Title level={4} style={{ marginBottom: '16px' }}>
-          <FileTextOutlined style={{ marginRight: '8px' }} />
-          영수증 파일 업로드
-        </Title>
-        <Dragger
-          accept=".xlsx,.xls,.csv"
-          beforeUpload={handleFileUpload}
-          showUploadList={false}
-          style={{ padding: '20px' }}
-        >
-          <p className="ant-upload-drag-icon">
-            <UploadOutlined style={{ fontSize: '48px', color: '#1890ff' }} />
-          </p>
-          <p className="ant-upload-text">
-            은행 영수증 파일을 클릭하거나 드래그하여 업로드하세요
-          </p>
-          <p className="ant-upload-hint">
-            지원 형식: Excel (.xlsx, .xls), CSV (.csv)
-            <br />
-            여권번호를 기반으로 자동 매칭됩니다.
-          </p>
-        </Dragger>
-      </Card>
+      <Card size="small">
+        <Tabs
+          defaultActiveKey="manual"
+          items={[
+            {
+              key: 'manual',
+              label: (
+                <span>
+                  <EditOutlined />
+                  수기 입력
+                </span>
+              ),
+              children: (
+                <div>
+                  <div style={{ 
+                    marginBottom: '16px',
+                    padding: '12px',
+                    background: '#e6f7ff',
+                    borderRadius: '4px',
+                    border: '1px solid #91d5ff'
+                  }}>
+                    <Text>
+                      💡 <Text strong>수기 입력 대상:</Text> 결제를 완료했거나 출입국 연번이 부여되었지만 관납료 영수번호가 비어 있는 학생들입니다.
+                    </Text>
+                  </div>
 
-      {/* 사용자 목록 */}
-      <Card 
-        size="small"
-        title={
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Text strong>관납료 납부 현황</Text>
-            <Tag color="green">
-              {users.filter(u => u.receiptNumber).length}명 납부 완료
-            </Tag>
-            <Tag color="default">
-              {users.filter(u => !u.receiptNumber).length}명 미납
-            </Tag>
-          </div>
-        }
-      >
-        <Table
-          dataSource={users}
-          columns={columns}
-          rowKey="id"
-          pagination={{
-            pageSize: 10,
-            showSizeChanger: true,
-            showTotal: (total) => `총 ${total}명`,
-          }}
-          scroll={{ x: 1000 }}
+                  <div style={{ marginBottom: '16px', display: 'flex', gap: '8px', alignItems: 'center' }}>
+                    <Text strong>입력 대상</Text>
+                    <Tag color="blue">{manualInputTargets.length}명</Tag>
+                  </div>
+
+                  <Table
+                    dataSource={manualInputTargets}
+                    columns={manualInputColumns}
+                    rowKey="id"
+                    pagination={{
+                      pageSize: 10,
+                      showSizeChanger: true,
+                      showTotal: (total) => `총 ${total}명`,
+                    }}
+                    scroll={{ x: 1000 }}
+                  />
+                </div>
+              ),
+            },
+            {
+              key: 'upload',
+              label: (
+                <span>
+                  <InboxOutlined />
+                  파일 업로드
+                </span>
+              ),
+              children: (
+                <div>
+                  <div style={{ 
+                    marginBottom: '16px',
+                    padding: '12px',
+                    background: '#fff7e6',
+                    borderRadius: '4px',
+                    border: '1px solid #ffd591'
+                  }}>
+                    <Text>
+                      💡 <Text strong>대량이체명세서 업로드:</Text> Excel 또는 CSV 파일에서 여권번호를 기준으로 영수번호를 자동으로 매칭합니다.
+                    </Text>
+                  </div>
+
+                  <Dragger
+                    accept=".xlsx,.xls,.csv"
+                    beforeUpload={handleFileUpload}
+                    showUploadList={false}
+                    style={{ padding: '40px' }}
+                  >
+                    <p className="ant-upload-drag-icon">
+                      <InboxOutlined style={{ fontSize: '64px', color: '#1890ff' }} />
+                    </p>
+                    <p className="ant-upload-text" style={{ fontSize: '16px', fontWeight: 500 }}>
+                      대량이체명세서 파일을 클릭하거나 드래그하여 업로드하세요
+                    </p>
+                    <p className="ant-upload-hint" style={{ fontSize: '14px' }}>
+                      지원 형식: Excel (.xlsx, .xls), CSV (.csv)
+                      <br />
+                      <Text type="secondary">여권번호를 기반으로 자동 매칭됩니다.</Text>
+                    </p>
+                  </Dragger>
+
+                  <div style={{ marginTop: '24px' }}>
+                    <Text strong style={{ display: 'block', marginBottom: '12px' }}>전체 현황</Text>
+                    <Table
+                      dataSource={users}
+                      columns={allUsersColumns}
+                      rowKey="id"
+                      pagination={{
+                        pageSize: 10,
+                        showSizeChanger: true,
+                        showTotal: (total) => `총 ${total}명`,
+                      }}
+                      scroll={{ x: 1200 }}
+                    />
+                  </div>
+                </div>
+              ),
+            },
+          ]}
         />
       </Card>
 
@@ -308,19 +444,23 @@ const ReceiptNumberInputPage: React.FC = () => {
         onOk={handleManualSave}
         okText="저장"
         cancelText="취소"
-        width={500}
+        width={560}
       >
         {selectedUser && (
           <div>
             <div style={{ marginBottom: '16px', padding: '12px', background: '#f0f9ff', borderRadius: '4px' }}>
               <Row gutter={[16, 8]}>
-                <Col span={12}>
+                <Col span={8}>
                   <Text type="secondary" style={{ fontSize: '12px' }}>이름</Text>
                   <div><Text strong>{selectedUser.name}</Text></div>
                 </Col>
-                <Col span={12}>
+                <Col span={8}>
                   <Text type="secondary" style={{ fontSize: '12px' }}>여권번호</Text>
                   <div><Text strong>{selectedUser.passportNumber}</Text></div>
+                </Col>
+                <Col span={8}>
+                  <Text type="secondary" style={{ fontSize: '12px' }}>생년월일</Text>
+                  <div><Text strong>{selectedUser.birthDate}</Text></div>
                 </Col>
                 <Col span={12}>
                   <Text type="secondary" style={{ fontSize: '12px' }}>대학교</Text>
@@ -335,11 +475,11 @@ const ReceiptNumberInputPage: React.FC = () => {
 
             <Form form={form} layout="vertical">
               <Form.Item
-                name="receiptNumber"
-                label="관납료 영수번호"
-                rules={[{ required: true, message: '영수번호를 입력해주세요' }]}
+                name="paymentDate"
+                label="관납료 납부일"
+                rules={[{ required: true, message: '납부일을 입력해주세요' }]}
               >
-                <Input placeholder="예: RN-2024-001" />
+                <Input placeholder="YYYY-MM-DD 형식으로 입력" />
               </Form.Item>
 
               <Form.Item
@@ -351,11 +491,11 @@ const ReceiptNumberInputPage: React.FC = () => {
               </Form.Item>
 
               <Form.Item
-                name="paymentDate"
-                label="관납료 납부일"
-                rules={[{ required: true, message: '납부일을 입력해주세요' }]}
+                name="receiptNumber"
+                label="관납료 영수번호"
+                rules={[{ required: true, message: '영수번호를 입력해주세요' }]}
               >
-                <Input placeholder="YYYY-MM-DD" />
+                <Input placeholder="예: RN-2024-001" />
               </Form.Item>
             </Form>
           </div>
