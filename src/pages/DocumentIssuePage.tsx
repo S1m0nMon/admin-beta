@@ -47,10 +47,10 @@ const DocumentIssuePage: React.FC = () => {
               .map((user: any) => {
                 // CSV의 documentStatuses 파싱 (형식: "서류명:상태:제출일|...")
                 const documentsForPrint: any[] = [];
-                const missingDocs: string[] = [];
+                const missingFields: string[] = [];
                 
-                // 필수 서류 목록
-                const requiredDocs = ['여권사본', '증명사진', '사증발급확인서', '거주지 서류', '재학증명서'];
+                // 서류 상태 저장 객체
+                const docStatusMap: { [key: string]: string } = {};
                 
                 if (user.documentStatuses) {
                   const docStatuses = user.documentStatuses.split('|');
@@ -60,33 +60,51 @@ const DocumentIssuePage: React.FC = () => {
                       const docName = docType.trim();
                       const docStatus = status?.trim() === '승인' ? '승인' : '미승인';
                       
+                      docStatusMap[docName] = docStatus;
+                      
                       documentsForPrint.push({
                         name: docName,
                         pages: 1,
                         status: docStatus
                       });
-                      
-                      // 필수 서류가 승인되지 않았으면 미비 항목으로 추가
-                      if (requiredDocs.includes(docName) && docStatus === '미승인') {
-                        missingDocs.push(docName);
-                      }
+                    }
+                  });
+                }
+                
+                // 통합신청서 미비 조건 체크
+                // 1. 여권 (여권사본 승인 여부)
+                if (docStatusMap['여권사본'] !== '승인') {
+                  missingFields.push('여권');
+                }
+                
+                // 2. 사증 (사증발급확인서 승인 여부)
+                if (docStatusMap['사증발급확인서'] !== '승인') {
+                  missingFields.push('사증');
+                }
+                
+                // 3. 주소 (거주지 서류 승인 여부)
+                if (docStatusMap['거주지 서류'] !== '승인') {
+                  missingFields.push('주소');
+                }
+                
+                // 4. 출입국 연번 (immigrationNumber 존재 여부)
+                if (!user.immigrationNumber) {
+                  missingFields.push('출입국 연번');
+                }
+                
+                // 보완 서류가 있으면 해당 서류명을 미비 항목에 추가
+                if (user.supplementDocuments) {
+                  const supplements = user.supplementDocuments.split('|');
+                  supplements.forEach((sup: string) => {
+                    const [docType] = sup.split(':');
+                    if (docType && !missingFields.includes(docType.trim())) {
+                      missingFields.push(docType.trim());
                     }
                   });
                 }
                 
                 // 통합신청서는 항상 포함 (2페이지)
                 documentsForPrint.unshift({ name: '통합신청서', pages: 2, status: '승인' });
-                
-                // 보완 서류가 있으면 미비 항목에 추가
-                if (user.supplementDocuments) {
-                  const supplements = user.supplementDocuments.split('|');
-                  supplements.forEach((sup: string) => {
-                    const [docType] = sup.split(':');
-                    if (docType && !missingDocs.includes(docType.trim())) {
-                      missingDocs.push(docType.trim());
-                    }
-                  });
-                }
                 
                 return {
                   id: user.id,
@@ -97,7 +115,7 @@ const DocumentIssuePage: React.FC = () => {
                   degreeType: user.degreeType,
                   immigrationNumber: user.immigrationNumber,
                   receiptNumber: user.receiptNumber,
-                  missingFields: missingDocs,
+                  missingFields: missingFields,
                   documentsForPrint: documentsForPrint
                 };
               });
@@ -406,7 +424,7 @@ const DocumentIssuePage: React.FC = () => {
                         },
                       },
                       {
-                        title: '미승인 서류',
+                        title: '미비 서류',
                         key: 'unapprovedDocs',
                         width: 100,
                         align: 'center' as const,
