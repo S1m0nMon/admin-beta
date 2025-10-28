@@ -48,7 +48,7 @@ const MainLayout: React.FC = () => {
       children: [
         {
           key: '/residence-admin/document-issue',
-          label: '서류 생성 및 출력',
+          label: '서류 출력',
         },
         {
           key: '/residence-admin/submit-review',
@@ -66,6 +66,7 @@ const MainLayout: React.FC = () => {
           children: [
             { key: '/residence-admin/data-input/passport', label: '여권 정보 입력' },
             { key: '/residence-admin/data-input/address', label: '주소 정보 입력' },
+            { key: '/residence-admin/data-input/receipt-number', label: '영수번호 입력' },
           ],
         },
         {

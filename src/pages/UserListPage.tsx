@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Table, Button, Tag, Typography, Card, Input, Select, Row, Col, Form, Modal } from 'antd';
-import { SearchOutlined, FilterOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
+import { Table, Button, Tag, Typography, Card, Input, Select, Row, Col, Form, Modal, Spin, message } from 'antd';
+import { SearchOutlined, FilterOutlined, ExclamationCircleOutlined, CheckCircleOutlined, CloseCircleOutlined, DownloadOutlined } from '@ant-design/icons';
+import Papa from 'papaparse';
+import * as XLSX from 'xlsx';
 
 const { Title, Text } = Typography;
 const { Option } = Select;
@@ -22,6 +24,10 @@ interface User {
   paymentDate?: string;
   createdAt: string;
   immigrationNumber?: string;
+  receiptNumber?: string;
+  serialNumber?: string;
+  feePaymentDate?: string;
+  foreignerRegistrationNumber?: string;
   passportInfo?: {
     passportNumber: string;
     passportExpiry: string;
@@ -44,9 +50,99 @@ const UserListPage: React.FC = () => {
   const [searchText, setSearchText] = useState<string>('');
   const [supplementModalVisible, setSupplementModalVisible] = useState<boolean>(false);
   const [selectedUserForSupplement, setSelectedUserForSupplement] = useState<User | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
 
-  // 샘플 데이터
-  const sampleUsers: User[] = [
+  const [users, setUsers] = useState<User[]>([]);
+  const [displayUsers, setDisplayUsers] = useState<User[]>([]);
+
+  // CSV에서 사용자 데이터 로드
+  useEffect(() => {
+    setLoading(true);
+    fetch('/sample-users.csv')
+      .then(response => response.text())
+      .then(csvText => {
+        Papa.parse(csvText, {
+          header: true,
+          skipEmptyLines: true,
+          complete: (results) => {
+            const parsedUsers = results.data.map((row: any) => {
+              // 보완 서류 파싱 (형식: "서류명:사유:검토자:검토일")
+              const supplementDocs: any[] = [];
+              if (row.supplementDocuments) {
+                const supplements = row.supplementDocuments.split('|');
+                supplements.forEach((sup: string) => {
+                  const [docType, reason, reviewer, reviewDate] = sup.split(':');
+                  if (docType && reason) {
+                    supplementDocs.push({
+                      type: docType.trim(),
+                      status: '보완' as const,
+                      submittedDate: row.createdAt || '2024-01-01',
+                      reviewedDate: reviewDate?.trim(),
+                      supplementReason: reason.trim(),
+                      reviewer: reviewer?.trim(),
+                      documentImage: `https://via.placeholder.com/300x200/FF9800/FFFFFF?text=${encodeURIComponent(docType.trim())}`
+                    });
+                  }
+                });
+              }
+
+              // 기본 서류 (여권사본)
+              const basicDocs = [
+                {
+                  type: '여권사본',
+                  status: '승인' as const,
+                  submittedDate: row.createdAt || '2024-01-15',
+                  reviewedDate: row.createdAt || '2024-01-16',
+                  reviewer: '김관리자',
+                  documentImage: 'https://via.placeholder.com/300x200/4CAF50/FFFFFF?text=여권사본'
+                }
+              ];
+
+              return {
+                id: row.id,
+                studentId: row.studentId,
+                name: row.name,
+                birthDate: row.birthDate,
+                email: row.email,
+                phone: row.phone,
+                nationality: row.nationality,
+                university: row.university,
+                degreeType: row.degreeType,
+                progressStatus: row.progressStatus,
+                paymentStatus: row.paymentStatus as 'paid' | 'unpaid',
+                paymentDate: row.paymentDate || undefined,
+                createdAt: row.createdAt || new Date().toISOString().split('T')[0],
+                immigrationNumber: row.immigrationNumber || undefined,
+                foreignerRegistrationNumber: row.foreignerRegistrationNumber || undefined,
+                receiptNumber: row.receiptNumber || undefined,
+                serialNumber: row.serialNumber || undefined,
+                feePaymentDate: row.feePaymentDate || undefined,
+                passportInfo: row.passportNumber ? {
+                  passportNumber: row.passportNumber,
+                  passportExpiry: row.passportExpiry || '',
+                  passportIssueDate: row.passportIssueDate || ''
+                } : undefined,
+                documents: [...basicDocs, ...supplementDocs]
+              };
+            }) as User[];
+            setUsers(parsedUsers);
+            setDisplayUsers(parsedUsers);
+            setLoading(false);
+          },
+          error: (error: Error) => {
+            console.error('CSV 파싱 에러:', error);
+            setLoading(false);
+          }
+        });
+      })
+      .catch((error: Error) => {
+        console.error('CSV 로드 에러:', error);
+        setLoading(false);
+      });
+  }, []);
+
+  // 샘플 데이터 (더 이상 사용 안함 - CSV에서 로드)
+  const _sampleUsers: User[] = [
     {
       id: 'APP-2024-001',
       studentId: '2024001',
@@ -275,9 +371,6 @@ const UserListPage: React.FC = () => {
     }
   ];
 
-  const [users] = useState<User[]>(sampleUsers);
-  const [displayUsers, setDisplayUsers] = useState<User[]>(sampleUsers);
-
   const columns = [
     {
       title: 'Application ID',
@@ -319,12 +412,22 @@ const UserListPage: React.FC = () => {
       width: 120,
       render: (status: string, record: User) => {
         let color = 'default';
-        if (status === '승인완료') color = 'green';
-        else if (status === '심사중') color = 'orange';
-        else if (status === '서류제출완료') color = 'blue';
-        else if (status === '보완 요청') color = 'red';
         
-        if (status === '보완 요청') {
+        // 진행상황별 색상 매핑
+        if (status === '서류 검토 중') color = 'processing';  // 파랑
+        else if (status === '보완 요청 중') color = 'error';  // 빨강
+        else if (status === '서류 준비 완료') color = 'success';  // 초록
+        else if (status === '보완 서류 요청') color = 'error';  // 빨강
+        else if (status === '출입국 제출 대기') color = 'warning';  // 주황
+        else if (status === '출입국 접수 완료') color = 'success';  // 초록
+        else if (status === '지문등록 안내') color = 'processing';  // 파랑
+        else if (status === '외국인등록증 발급 대기') color = 'warning';  // 주황
+        else if (status === '외국인등록증 발급') color = 'success';  // 초록
+        else if (status === '외국인등록증 배포') color = 'processing';  // 파랑
+        else if (status === '절차 모두 완료') color = 'success';  // 초록
+        
+        // 보완 관련 상태는 클릭 가능
+        if (status === '보완 요청 중' || status === '보완 서류 요청') {
           return (
             <Tag 
               color={color} 
@@ -389,6 +492,18 @@ const UserListPage: React.FC = () => {
         return <Text style={{ color, fontWeight: 500 }}>{text}</Text>;
       },
     },
+    {
+      title: '관납료',
+      key: 'receiptStatus',
+      width: 80,
+      align: 'center' as const,
+      render: (_: any, record: User) => 
+        record.receiptNumber ? (
+          <CheckCircleOutlined style={{ fontSize: '18px', color: '#52c41a' }} />
+        ) : (
+          <CloseCircleOutlined style={{ fontSize: '18px', color: '#d9d9d9' }} />
+        )
+    },
   ];
 
   const handleSearch = (value: string) => {
@@ -442,6 +557,15 @@ const UserListPage: React.FC = () => {
       }
     }
 
+    // 관납료 납부 여부 필터
+    if (filterValues.hasReceipt) {
+      if (filterValues.hasReceipt === 'yes') {
+        filtered = filtered.filter(user => user.receiptNumber);
+      } else if (filterValues.hasReceipt === 'no') {
+        filtered = filtered.filter(user => !user.receiptNumber);
+      }
+    }
+
     setDisplayUsers(filtered);
   };
 
@@ -450,21 +574,102 @@ const UserListPage: React.FC = () => {
   };
 
   const handleProgressStatusClick = (user: User) => {
-    if (user.progressStatus === '보완 요청') {
+    if (user.progressStatus === '보완 요청 중' || user.progressStatus === '보완 서류 요청') {
       setSelectedUserForSupplement(user);
       setSupplementModalVisible(true);
     }
   };
 
+  const handleExcelDownload = () => {
+    // 현재 표시된 사용자 데이터를 Excel로 변환
+    const excelData = displayUsers.map(user => ({
+      'Application ID': user.id,
+      '학번': user.studentId,
+      '이름': user.name,
+      '생년월일': user.birthDate,
+      '이메일': user.email,
+      '전화번호': user.phone,
+      '국적': user.nationality,
+      '대학교': user.university,
+      '학위구분': user.degreeType,
+      '진행상황': user.progressStatus,
+      '결제여부': user.paymentStatus === 'paid' ? '결제완료' : '미결제',
+      '결제일': user.paymentDate || '-',
+      '외국인등록번호': user.foreignerRegistrationNumber || '-',
+      '출입국 연번': user.immigrationNumber || '-',
+      '여권번호': user.passportInfo?.passportNumber || '-',
+      '관납료 영수번호': user.receiptNumber || '-',
+      '관납료 일련번호': user.serialNumber || '-',
+      '관납료 납부일': user.feePaymentDate || '-',
+      '가입일': user.createdAt,
+    }));
+
+    // 워크시트 생성
+    const worksheet = XLSX.utils.json_to_sheet(excelData);
+    
+    // 컬럼 너비 설정
+    worksheet['!cols'] = [
+      { wch: 15 },  // Application ID
+      { wch: 10 },  // 학번
+      { wch: 12 },  // 이름
+      { wch: 12 },  // 생년월일
+      { wch: 25 },  // 이메일
+      { wch: 15 },  // 전화번호
+      { wch: 10 },  // 국적
+      { wch: 12 },  // 대학교
+      { wch: 12 },  // 학위구분
+      { wch: 18 },  // 진행상황
+      { wch: 10 },  // 결제여부
+      { wch: 12 },  // 결제일
+      { wch: 18 },  // 외국인등록번호
+      { wch: 35 },  // 출입국 연번
+      { wch: 15 },  // 여권번호
+      { wch: 18 },  // 관납료 영수번호
+      { wch: 18 },  // 관납료 일련번호
+      { wch: 12 },  // 관납료 납부일
+      { wch: 12 },  // 가입일
+    ];
+
+    // 워크북 생성
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, '사용자 목록');
+
+    // 파일 다운로드
+    const fileName = `사용자목록_${new Date().toISOString().split('T')[0]}.xlsx`;
+    XLSX.writeFile(workbook, fileName);
+
+    message.success(`${displayUsers.length}명의 사용자 데이터가 다운로드되었습니다.`);
+  };
+
   const degreeTypes = ['학위', '교환', '한국어연수'];
-  const progressStatuses = ['서류제출완료', '심사중', '승인완료'];
-  const universities = ['서울대학교', '연세대학교', '고려대학교'];
+  const progressStatuses = [
+    '서류 검토 중',
+    '보완 요청 중',
+    '서류 준비 완료',
+    '출입국 제출 대기',
+    '출입국 접수 완료',
+    '보완 서류 요청',
+    '지문등록 안내',
+    '외국인등록증 발급 대기',
+    '외국인등록증 발급',
+    '외국인등록증 배포',
+    '절차 모두 완료'
+  ];
+  const universities = ['서울대학교', '연세대학교', '고려대학교', '성균관대학교', '한양대학교'];
+
+  if (loading) {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '400px' }}>
+        <Spin size="large" tip="사용자 데이터를 불러오는 중..." />
+      </div>
+    );
+  }
 
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
         <Title level={2}>사용자 관리</Title>
-        <Text type="secondary">사용자 정보 조회 및 관리</Text>
+        <Text type="secondary">사용자 정보 조회 및 관리 (CSV 데이터)</Text>
       </div>
 
       {/* 검색 및 필터 영역 */}
@@ -515,7 +720,7 @@ const UserListPage: React.FC = () => {
                 </Select>
               </Form.Item>
             </Col>
-            <Col xs={24} sm={12} md={8} lg={5}>
+            <Col xs={24} sm={12} md={8} lg={4}>
               <Form.Item name="hasImmigrationNumber" style={{ margin: 0, width: '100%' }}>
                 <Select placeholder="출입국 연번" allowClear style={{ width: '100%' }}>
                   <Option value="yes">연번 부여됨</Option>
@@ -524,6 +729,14 @@ const UserListPage: React.FC = () => {
               </Form.Item>
             </Col>
             <Col xs={24} sm={12} md={8} lg={4}>
+              <Form.Item name="hasReceipt" style={{ margin: 0, width: '100%' }}>
+                <Select placeholder="관납료" allowClear style={{ width: '100%' }}>
+                  <Option value="yes">납부 완료</Option>
+                  <Option value="no">미납</Option>
+                </Select>
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12} md={8} lg={3}>
               <Button icon={<FilterOutlined />} onClick={() => form.resetFields()}>
                 필터 초기화
               </Button>
@@ -533,7 +746,19 @@ const UserListPage: React.FC = () => {
       </Card>
 
       {/* 사용자 목록 */}
-      <Card size="small">
+      <Card 
+        size="small"
+        extra={
+          <Button 
+            type="primary" 
+            icon={<DownloadOutlined />}
+            onClick={handleExcelDownload}
+            disabled={displayUsers.length === 0}
+          >
+            Excel 다운로드 ({displayUsers.length}명)
+          </Button>
+        }
+      >
         <div style={{ marginBottom: '16px' }}>
           <Text strong>총 {displayUsers.length}명의 사용자</Text>
         </div>

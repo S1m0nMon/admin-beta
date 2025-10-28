@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Card, Row, Col, Typography, Tag, Button, Divider, Tabs, Empty, Select, Modal, Form, Input, message, Table, Tooltip, Badge } from 'antd';
+import { Card, Row, Col, Typography, Tag, Button, Divider, Tabs, Empty, Select, Modal, Form, Input, message, Table, Tooltip, Badge, Spin } from 'antd';
 import { ArrowLeftOutlined, EditOutlined, CheckCircleOutlined, ClockCircleOutlined, ExclamationCircleOutlined, CloseCircleOutlined, DownloadOutlined, FileTextOutlined, CopyOutlined, ExpandOutlined, UploadOutlined, HistoryOutlined } from '@ant-design/icons';
+import Papa from 'papaparse';
 
 const { Title, Text } = Typography;
 const { Option } = Select;
@@ -22,6 +23,9 @@ interface User {
   createdAt: string;
   foreignerRegistrationNumber?: string;
   immigrationNumber?: string;
+  receiptNumber?: string;
+  serialNumber?: string;
+  feePaymentDate?: string;
   passportInfo?: {
     passportNumber: string;
     passportExpiry: string;
@@ -48,6 +52,7 @@ const UserDetailPage: React.FC = () => {
   const { userId } = useParams<{ userId: string }>();
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
   const [isEditModalVisible, setIsEditModalVisible] = useState<boolean>(false);
   const [selectedDocumentType, setSelectedDocumentType] = useState<string>('전체');
   const [form] = Form.useForm();
@@ -67,10 +72,13 @@ const UserDetailPage: React.FC = () => {
       immigrationNumber: '2511_서울대학교_D-2_학위_0001',
       university: '서울대학교',
       degreeType: '학위',
-      progressStatus: '서류제출완료',
+      progressStatus: '보완 요청 중',
       paymentStatus: 'paid',
       paymentDate: '2024-01-10',
       createdAt: '2024-01-15',
+      receiptNumber: 'RN-2024-001',
+      serialNumber: 'SN-001',
+      feePaymentDate: '2024-01-10',
       passportInfo: {
         passportNumber: 'M12345678',
         passportExpiry: '2030-12-31',
@@ -137,7 +145,7 @@ const UserDetailPage: React.FC = () => {
       foreignerRegistrationNumber: '960722-2345678',
       university: '연세대학교',
       degreeType: '교환',
-      progressStatus: '심사중',
+      progressStatus: '서류 검토 중',
       paymentStatus: 'paid',
       paymentDate: '2024-01-18',
       createdAt: '2024-01-20',
@@ -183,30 +191,98 @@ const UserDetailPage: React.FC = () => {
   ];
 
   useEffect(() => {
-    const foundUser = sampleUsers.find(u => u.id === userId);
-    setUser(foundUser || null);
-    if (foundUser) {
-      // 출입국 연번에서 숫자 부분만 추출
-      let serial = '';
-      if (foundUser.immigrationNumber) {
-        const parts = foundUser.immigrationNumber.split('_');
-        serial = parts[parts.length - 1] || '';
-      }
-      setImmigrationNumberSerial(serial);
+    setLoading(true);
+    
+    // CSV에서 사용자 데이터 로드
+    fetch('/sample-users.csv')
+      .then(response => response.text())
+      .then(csvText => {
+        Papa.parse(csvText, {
+          header: true,
+          skipEmptyLines: true,
+          complete: (results) => {
+            const users = results.data as any[];
+            const foundUser = users.find((u: any) => u.id === userId);
+            
+            if (foundUser) {
+              // 사용자 데이터 구성
+              const userData: User = {
+                id: foundUser.id,
+                studentId: foundUser.studentId,
+                name: foundUser.name,
+                birthDate: foundUser.birthDate,
+                email: foundUser.email,
+                phone: foundUser.phone,
+                nationality: foundUser.nationality,
+                university: foundUser.university,
+                degreeType: foundUser.degreeType,
+                progressStatus: foundUser.progressStatus,
+                paymentStatus: foundUser.paymentStatus as 'paid' | 'unpaid',
+                paymentDate: foundUser.paymentDate || undefined,
+                createdAt: foundUser.createdAt,
+                foreignerRegistrationNumber: foundUser.foreignerRegistrationNumber || undefined,
+                immigrationNumber: foundUser.immigrationNumber || undefined,
+                receiptNumber: foundUser.receiptNumber || undefined,
+                serialNumber: foundUser.serialNumber || undefined,
+                feePaymentDate: foundUser.feePaymentDate || undefined,
+                passportInfo: foundUser.passportNumber ? {
+                  passportNumber: foundUser.passportNumber,
+                  passportExpiry: '',
+                  passportIssueDate: ''
+                } : undefined,
+                documents: [
+                  {
+                    type: '여권사본',
+                    status: '승인',
+                    submittedDate: foundUser.createdAt,
+                    reviewedDate: foundUser.createdAt,
+                    reviewer: '김관리자',
+                    documentImage: 'https://via.placeholder.com/300x200/4CAF50/FFFFFF?text=여권사본'
+                  }
+                ],
+                serviceHistory: [
+                  {
+                    serviceName: '신규 외국인등록증 발급',
+                    requestDate: foundUser.createdAt,
+                    status: '진행중',
+                    progress: '서류 검토 중'
+                  }
+                ]
+              };
 
-      form.setFieldsValue({
-        name: foundUser.name,
-        phone: foundUser.phone,
-        email: foundUser.email,
-        birthDate: foundUser.birthDate,
-        foreignerRegistrationNumber: foundUser.foreignerRegistrationNumber,
-        passportNumber: foundUser.passportInfo?.passportNumber,
-        university: foundUser.university,
-        studentId: foundUser.studentId,
-        degreeType: foundUser.degreeType,
-        immigrationNumberSerial: serial,
+              setUser(userData);
+
+              // 출입국 연번에서 숫자 부분만 추출
+              let serial = '';
+              if (userData.immigrationNumber) {
+                const parts = userData.immigrationNumber.split('_');
+                serial = parts[parts.length - 1] || '';
+              }
+              setImmigrationNumberSerial(serial);
+
+              form.setFieldsValue({
+                name: userData.name,
+                phone: userData.phone,
+                email: userData.email,
+                birthDate: userData.birthDate,
+                foreignerRegistrationNumber: userData.foreignerRegistrationNumber,
+                passportNumber: userData.passportInfo?.passportNumber,
+                university: userData.university,
+                studentId: userData.studentId,
+                degreeType: userData.degreeType,
+                immigrationNumberSerial: serial,
+              });
+            }
+            setLoading(false);
+          },
+          error: () => {
+            setLoading(false);
+          }
+        });
+      })
+      .catch(() => {
+        setLoading(false);
       });
-    }
   }, [userId]);
 
   const handleEditClick = () => {
@@ -292,6 +368,14 @@ const UserDetailPage: React.FC = () => {
       </div>
     </Col>
   );
+
+  if (loading) {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '400px' }}>
+        <Spin size="large" tip="사용자 정보를 불러오는 중..." />
+      </div>
+    );
+  }
 
   if (!user) {
     return (
@@ -423,9 +507,17 @@ const UserDetailPage: React.FC = () => {
                                 </Text>
                                 <div>
                                   <Tag color={
-                                    user.progressStatus === '승인완료' ? 'green' :
-                                    user.progressStatus === '보완 요청' ? 'red' :
-                                    user.progressStatus === '심사중' ? 'orange' : 'blue'
+                                    user.progressStatus === '서류 검토 중' ? 'processing' :
+                                    user.progressStatus === '보완 요청 중' ? 'error' :
+                                    user.progressStatus === '서류 준비 완료' ? 'success' :
+                                    user.progressStatus === '보완 서류 요청' ? 'error' :
+                                    user.progressStatus === '출입국 제출 대기' ? 'warning' :
+                                    user.progressStatus === '출입국 접수 완료' ? 'success' :
+                                    user.progressStatus === '지문등록 안내' ? 'processing' :
+                                    user.progressStatus === '외국인등록증 발급 대기' ? 'warning' :
+                                    user.progressStatus === '외국인등록증 발급' ? 'success' :
+                                    user.progressStatus === '외국인등록증 배포' ? 'processing' :
+                                    user.progressStatus === '절차 모두 완료' ? 'success' : 'default'
                                   }>
                                     {user.progressStatus}
                                   </Tag>
@@ -437,7 +529,7 @@ const UserDetailPage: React.FC = () => {
                       </div>
 
                       {/* 출입국 정보 */}
-                      {user.immigrationNumber && (
+                      {(user.immigrationNumber || user.receiptNumber) && (
                         <div>
                           <Title level={5} style={{ 
                             fontSize: '12px', 
@@ -449,7 +541,18 @@ const UserDetailPage: React.FC = () => {
                             출입국 정보
                           </Title>
                           <Row gutter={[8, 0]}>
-                            <InfoRow label="출입국 연번" value={user.immigrationNumber} copyable colSpan={2} />
+                            {user.immigrationNumber && (
+                              <InfoRow label="출입국 연번" value={user.immigrationNumber} copyable colSpan={2} />
+                            )}
+                            {user.receiptNumber && (
+                              <>
+                                <InfoRow label="관납료 영수번호" value={user.receiptNumber} copyable />
+                                <InfoRow label="관납료 일련번호" value={user.serialNumber || '-'} copyable />
+                              </>
+                            )}
+                            {user.feePaymentDate && (
+                              <InfoRow label="관납료 납부일" value={user.feePaymentDate} colSpan={user.immigrationNumber ? 1 : 2} />
+                            )}
                           </Row>
                         </div>
                       )}

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Card, Input, Button, Row, Col, Typography, Form, Table, Space, Tag, message } from 'antd';
-import { SearchOutlined, UserOutlined, EditOutlined } from '@ant-design/icons';
+import { Card, Input, Button, Row, Col, Typography, Form, Table, Space, Tag, message, Tooltip } from 'antd';
+import { SearchOutlined, UserOutlined, EditOutlined, FileSearchOutlined, CalendarOutlined } from '@ant-design/icons';
 
 const { Title, Text } = Typography;
 const { Search } = Input;
@@ -150,6 +150,24 @@ const PassportInputPage: React.FC = () => {
     form.setFieldsValue(user);
   };
 
+  const handleVisaInquiry = () => {
+    if (!selectedUser) {
+      message.warning('사용자를 먼저 선택해주세요.');
+      return;
+    }
+    message.info(`${selectedUser.name}의 사증 정보를 조회합니다...`);
+    // TODO: 실제 사증 조회 API 호출
+  };
+
+  const handleStayExpiryInquiry = () => {
+    if (!selectedUser) {
+      message.warning('사용자를 먼저 선택해주세요.');
+      return;
+    }
+    message.info(`${selectedUser.name}의 체류만료일을 조회합니다...`);
+    // TODO: 실제 체류만료일 조회 API 호출
+  };
+
   const handleSave = () => {
     form.validateFields().then((values) => {
       if (selectedUser) {
@@ -235,9 +253,27 @@ const PassportInputPage: React.FC = () => {
             title={selectedUser ? `${selectedUser.name} 여권 정보 수정` : '사용자를 선택하세요'}
             size="small"
             extra={selectedUser && (
-              <Button type="primary" onClick={handleSave}>
-                저장
-              </Button>
+              <Space>
+                <Tooltip title="여권 정보를 기반으로 사증발급확인서를 조회합니다">
+                  <Button 
+                    icon={<FileSearchOutlined />}
+                    onClick={handleVisaInquiry}
+                  >
+                    사증 조회
+                  </Button>
+                </Tooltip>
+                <Tooltip title="여권 정보를 기반으로 체류만료일을 조회합니다">
+                  <Button 
+                    icon={<CalendarOutlined />}
+                    onClick={handleStayExpiryInquiry}
+                  >
+                    체류만료일 조회
+                  </Button>
+                </Tooltip>
+                <Button type="primary" onClick={handleSave}>
+                  저장
+                </Button>
+              </Space>
             )}
           >
             {selectedUser ? (

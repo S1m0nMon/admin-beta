@@ -1,25 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Select, Row, Col, Typography, Button, Form, message, Collapse, Table, Tag, Space, Tabs, Input, Modal } from 'antd';
-import { FileTextOutlined, DownloadOutlined, UserOutlined, PrinterOutlined, CheckCircleOutlined, SearchOutlined, FilterOutlined, EyeOutlined } from '@ant-design/icons';
+import { Card, Select, Row, Col, Typography, Button, Form, message, Table, Tag, Space, Input, Modal, Tooltip, Badge } from 'antd';
+import { FileTextOutlined, DownloadOutlined, UserOutlined, CheckCircleOutlined, SearchOutlined, FilterOutlined, EyeOutlined } from '@ant-design/icons';
 
 const { Title, Text } = Typography;
 const { Option } = Select;
 
 const DocumentIssuePage: React.FC = () => {
-  const [selectedDocumentType, setSelectedDocumentType] = useState<string>('unified-application');
-  const [documentCount] = useState<number>(3); // 생성될 서류 수
   const [filterForm] = Form.useForm();
   const [filteredPrintCustomers, setFilteredPrintCustomers] = useState<any[]>([]);
   const [isDocumentSetModalVisible, setIsDocumentSetModalVisible] = useState<boolean>(false);
   const [selectedCustomerForPreview, setSelectedCustomerForPreview] = useState<any>(null);
   const [selectedDocumentTypes, setSelectedDocumentTypes] = useState<string[]>([]);
-
-  const documentTypes = [
-    { value: 'unified-application', label: '통합신청서' },
-    { value: 'residence-certificate', label: '거주증명서' },
-    { value: 'income-certificate', label: '소득증명서' },
-    { value: 'family-certificate', label: '가족관계증명서' },
-  ];
+  const [isApplicationFormModalVisible, setIsApplicationFormModalVisible] = useState<boolean>(false);
+  const [selectedCustomerForApplication, setSelectedCustomerForApplication] = useState<any>(null);
 
   // 출력 가능한 서류 유형 목록
   const printableDocumentTypes = [
@@ -35,14 +28,7 @@ const DocumentIssuePage: React.FC = () => {
     { value: '등록금납입증명서', label: '등록금납입증명서' },
   ];
 
-  // 샘플 고객 데이터 (실제로는 DB에서 가져올 데이터)
-  const sampleCustomers = [
-    { id: 1, name: '김철수', phone: '010-1234-5678', email: 'kim@example.com', address: '서울시 강남구 테헤란로 123', documentReady: false },
-    { id: 2, name: '이영희', phone: '010-2345-6789', email: 'lee@example.com', address: '서울시 서초구 서초대로 456', documentReady: false },
-    { id: 3, name: '박민수', phone: '010-3456-7890', email: 'park@example.com', address: '서울시 송파구 올림픽로 789', documentReady: false },
-  ];
-
-  // 출력 대상자 (통합신청서 제작 완료 + 출입국 연번 부여 완료)
+  // 출력 대상자 (출입국 연번 부여된 모든 학생)
   const readyForPrintCustomers = [
     { 
       id: 4, 
@@ -57,6 +43,7 @@ const DocumentIssuePage: React.FC = () => {
       createdDate: '2024-01-20',
       documentReady: true,
       hasImmigrationNumber: true,
+      missingFields: [],  // 통합신청서 미비 항목
       documentsForPrint: [
         { name: '통합신청서', pages: 2, status: '승인' },
         { name: '여권사본', pages: 1, status: '승인' },
@@ -82,6 +69,7 @@ const DocumentIssuePage: React.FC = () => {
       createdDate: '2024-01-17',
       documentReady: true,
       hasImmigrationNumber: true,
+      missingFields: [],  // 통합신청서 완성
       documentsForPrint: [
         { name: '통합신청서', pages: 2, status: '승인' },
         { name: '여권사본', pages: 1, status: '승인' },
@@ -107,6 +95,7 @@ const DocumentIssuePage: React.FC = () => {
       createdDate: '2024-01-19',
       documentReady: true,
       hasImmigrationNumber: true,
+      missingFields: ['주소'],  // 통합신청서 미비 항목
       documentsForPrint: [
         { name: '통합신청서', pages: 2, status: '승인' },
         { name: '여권사본', pages: 1, status: '승인' },
@@ -129,6 +118,7 @@ const DocumentIssuePage: React.FC = () => {
       createdDate: '2024-01-16',
       documentReady: true,
       hasImmigrationNumber: true,
+      missingFields: [],  // 통합신청서 완성
       documentsForPrint: [
         { name: '통합신청서', pages: 2, status: '승인' },
         { name: '여권사본', pages: 1, status: '승인' },
@@ -154,6 +144,7 @@ const DocumentIssuePage: React.FC = () => {
       createdDate: '2024-01-18',
       documentReady: true,
       hasImmigrationNumber: true,
+      missingFields: ['관납료 영수번호'],  // 통합신청서 미비 항목
       documentsForPrint: [
         { name: '통합신청서', pages: 2, status: '승인' },
         { name: '여권사본', pages: 1, status: '승인' },
@@ -166,19 +157,6 @@ const DocumentIssuePage: React.FC = () => {
     },
   ];
 
-  const handleDocumentTypeChange = (value: string) => {
-    setSelectedDocumentType(value);
-  };
-
-  const handleGenerateDocument = () => {
-    message.success(`${documentCount}개의 서류가 생성되었습니다.`);
-    // TODO: 실제 서류 생성 로직 구현
-  };
-
-  const handleDownload = () => {
-    message.info('다운로드가 시작됩니다.');
-  };
-
   const handleDownloadAll = () => {
     message.success(`${readyForPrintCustomers.length}개의 서류를 다운로드합니다.`);
     // TODO: 실제 서류 일괄 다운로드 로직 구현
@@ -187,6 +165,11 @@ const DocumentIssuePage: React.FC = () => {
   const handleViewDocumentSet = (customer: any) => {
     setSelectedCustomerForPreview(customer);
     setIsDocumentSetModalVisible(true);
+  };
+
+  const handleViewApplicationForm = (customer: any) => {
+    setSelectedCustomerForApplication(customer);
+    setIsApplicationFormModalVisible(true);
   };
 
   // 초기 로드 시 모든 출력 대상자 표시
@@ -233,188 +216,13 @@ const DocumentIssuePage: React.FC = () => {
   return (
     <div>
       <div style={{ marginBottom: '24px' }}>
-        <Title level={2}>서류 생성 및 출력</Title>
+        <Title level={2}>서류 출력</Title>
+        <Text type="secondary">
+          출입국 연번이 부여된 학생들의 서류를 출력할 수 있습니다.
+        </Text>
       </div>
 
-      <Tabs
-        defaultActiveKey="create"
-        items={[
-          {
-            key: 'create',
-            label: (
-              <span>
-                <FileTextOutlined />
-                서류 생성
-              </span>
-            ),
-            children: (
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '16px' }}>
-                  <Button type="primary" icon={<FileTextOutlined />} onClick={handleGenerateDocument}>
-                    서류 생성
-                  </Button>
-                </div>
-                <Row gutter={[24, 24]}>
-        {/* 서류 설정 */}
-        <Col xs={24} lg={6}>
-          <Card title="서류 설정" size="small">
-            <Form layout="vertical">
-              <Form.Item label="서류 유형" required>
-                <Select
-                  value={selectedDocumentType}
-                  onChange={handleDocumentTypeChange}
-                  style={{ width: '100%' }}
-                >
-                  {documentTypes.map(type => (
-                    <Option key={type.value} value={type.value}>
-                      {type.label}
-                    </Option>
-                  ))}
-                </Select>
-              </Form.Item>
-            </Form>
-            
-            {/* 생성 대상자 섹션 */}
-            <div style={{ marginTop: '16px' }}>
-              <Collapse
-                size="small"
-                items={[
-                  {
-                    key: 'target-customers',
-                    label: (
-                      <span>
-                        <UserOutlined style={{ marginRight: '8px' }} />
-                        생성 대상자 ({sampleCustomers.length}명)
-                      </span>
-                    ),
-                    children: (
-                      <div>
-                        <Table
-                          size="small"
-                          dataSource={sampleCustomers}
-                          pagination={false}
-                          showHeader={false}
-                          rowKey="id"
-                          columns={[
-                            {
-                              title: '이름',
-                              dataIndex: 'name',
-                              key: 'name',
-                              render: (text) => (
-                                <Space>
-                                  <UserOutlined />
-                                  {text}
-                                </Space>
-                              ),
-                            },
-                            {
-                              title: '상태',
-                              key: 'status',
-                              render: () => (
-                                <Tag color="blue">
-                                  대상
-                                </Tag>
-                              ),
-                            },
-                          ]}
-                        />
-                        <div style={{ marginTop: '8px', fontSize: '12px', color: '#8c8c8c' }}>
-                          총 {sampleCustomers.length}명의 고객이 서류 생성 대상입니다.
-                        </div>
-                      </div>
-                    ),
-                  },
-                ]}
-              />
-            </div>
-          </Card>
-        </Col>
-
-        {/* 서류 미리보기 영역 */}
-        <Col xs={24} lg={18}>
-          <Card 
-            title={`${documentTypes.find(type => type.value === selectedDocumentType)?.label} 미리보기 (총 ${documentCount}매)`}
-            size="small"
-            extra={
-              <Button icon={<DownloadOutlined />} onClick={handleDownload}>
-                다운로드
-              </Button>
-            }
-          >
-            <div style={{ 
-              maxHeight: '600px', 
-              overflowY: 'auto',
-              border: '1px solid #d9d9d9', 
-              borderRadius: '8px',
-              padding: '24px',
-              background: '#fff'
-            }}>
-              {selectedDocumentType === 'unified-application' && (
-                <div>
-                  {sampleCustomers.map((customer, index) => (
-                    <div key={customer.id} style={{ 
-                      marginBottom: index < sampleCustomers.length - 1 ? '24px' : '0',
-                      textAlign: 'center'
-                    }}>
-                      <img 
-                        src="/통합신청서 양식.png" 
-                        alt={`통합신청서 양식 - ${customer.name}`}
-                        style={{ 
-                          width: '100%', 
-                          height: 'auto',
-                          maxHeight: '500px',
-                          objectFit: 'contain',
-                          border: '1px solid #d9d9d9',
-                          borderRadius: '4px'
-                        }}
-                      />
-                      <div style={{ marginTop: '8px', fontSize: '14px', color: '#666' }}>
-                        {customer.name} - APP-2024-{String(index + 1).padStart(3, '0')}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {selectedDocumentType !== 'unified-application' && (
-                <div style={{ 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  justifyContent: 'center', 
-                  height: '400px',
-                  color: '#8c8c8c'
-                }}>
-                  <div style={{ textAlign: 'center' }}>
-                    <FileTextOutlined style={{ fontSize: '48px', marginBottom: '16px' }} />
-                    <div>
-                      <Text type="secondary" style={{ fontSize: '16px' }}>
-                        {documentTypes.find(type => type.value === selectedDocumentType)?.label} 양식
-                      </Text>
-                      <br />
-                      <Text type="secondary">
-                        해당 서류의 양식이 여기에 표시됩니다.
-                      </Text>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </Card>
-        </Col>
-      </Row>
-              </div>
-            ),
-          },
-          {
-            key: 'print',
-            label: (
-              <span>
-                <PrinterOutlined />
-                출력 필요 ({readyForPrintCustomers.length})
-              </span>
-            ),
-            children: (
-              <div>
+      <div>
                 {/* 필터 섹션 */}
                 <Card size="small" style={{ marginBottom: '16px' }}>
                   <Form 
@@ -462,11 +270,6 @@ const DocumentIssuePage: React.FC = () => {
                         <Form.Item 
                           name="documentTypes" 
                           style={{ margin: 0 }}
-                          label={
-                            <Text type="secondary" style={{ fontSize: '12px' }}>
-                              출력할 서류 유형 (다중 선택 가능)
-                            </Text>
-                          }
                         >
                           <Select
                             mode="multiple"
@@ -495,41 +298,39 @@ const DocumentIssuePage: React.FC = () => {
                           </Select>
                         </Form.Item>
                       </Col>
-                    </Row>
-                    
-                    <Row gutter={[16, 16]} style={{ marginTop: '8px' }}>
                       <Col xs={24} sm={12} md={8} lg={4}>
-                        <Button 
-                          icon={<FilterOutlined />} 
-                          onClick={handleResetFilter}
-                          style={{ width: '100%' }}
-                        >
-                          필터 초기화
-                        </Button>
-                      </Col>
-                      <Col xs={24} lg={20}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                          <Text type="secondary">
-                            {filteredPrintCustomers.length}명 / 총 {readyForPrintCustomers.length}명
-                          </Text>
-                          {selectedDocumentTypes.length > 0 && (
-                            <Tag color="blue">
-                              {selectedDocumentTypes.length}개 서류 유형 선택됨
-                            </Tag>
-                          )}
+                        <div style={{ paddingTop: selectedDocumentTypes.length > 0 ? '22px' : '0' }}>
+                          <Button 
+                            icon={<FilterOutlined />} 
+                            onClick={handleResetFilter}
+                            style={{ width: '100%' }}
+                          >
+                            필터 초기화
+                          </Button>
                         </div>
                       </Col>
                     </Row>
+                    
+                    {selectedDocumentTypes.length > 0 && (
+                      <Row style={{ marginTop: '8px' }}>
+                        <Col span={24}>
+                          <Tag color="blue">
+                            {selectedDocumentTypes.length}개 서류 유형 선택됨: {selectedDocumentTypes.join(', ')}
+                          </Tag>
+                        </Col>
+                      </Row>
+                    )}
                   </Form>
                 </Card>
 
                 {/* 출력 대상자 목록 */}
                 <Card 
                   title={
-                    <span>
-                      <CheckCircleOutlined style={{ color: '#52c41a', marginRight: '8px' }} />
-                      출력 대상자 목록
-                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <CheckCircleOutlined style={{ color: '#52c41a' }} />
+                      <Text strong>출력 대상자 목록</Text>
+                      <Tag color="green">{filteredPrintCustomers.length}명</Tag>
+                    </div>
                   }
                   size="small"
                   extra={
@@ -555,7 +356,7 @@ const DocumentIssuePage: React.FC = () => {
                 >
                   <div style={{ marginBottom: '16px' }}>
                     <Text type="secondary">
-                      통합신청서 제작이 완료되고 출입국 연번이 부여된 사용자 목록입니다. 필터를 사용하여 특정 인원을 검색할 수 있습니다.
+                      출입국 연번이 부여된 사용자 목록입니다. 필터를 사용하여 특정 인원을 검색할 수 있습니다.
                     </Text>
                   </div>
 
@@ -615,6 +416,98 @@ const DocumentIssuePage: React.FC = () => {
                         },
                       },
                       {
+                        title: '승인 서류',
+                        key: 'approvedDocs',
+                        width: 100,
+                        align: 'center' as const,
+                        render: (_: any, record: any) => {
+                          const approvedDocs = record.documentsForPrint.filter((d: any) => d.status === '승인');
+                          const count = approvedDocs.length;
+                          
+                          if (count === 0) {
+                            return <Text type="secondary">-</Text>;
+                          }
+                          
+                          return (
+                            <Tooltip 
+                              title={
+                                <div>
+                                  <div style={{ marginBottom: '4px', fontWeight: 'bold' }}>승인된 서류:</div>
+                                  {approvedDocs.map((doc: any, idx: number) => (
+                                    <div key={idx}>• {doc.name}</div>
+                                  ))}
+                                </div>
+                              }
+                            >
+                              <Tag color="success" style={{ cursor: 'pointer' }}>
+                                {count}건
+                              </Tag>
+                            </Tooltip>
+                          );
+                        },
+                      },
+                      {
+                        title: '미승인 서류',
+                        key: 'unapprovedDocs',
+                        width: 100,
+                        align: 'center' as const,
+                        render: (_: any, record: any) => {
+                          const unapprovedDocs = record.documentsForPrint.filter((d: any) => d.status === '미승인');
+                          const count = unapprovedDocs.length;
+                          
+                          if (count === 0) {
+                            return <Text type="secondary">-</Text>;
+                          }
+                          
+                          return (
+                            <Tooltip 
+                              title={
+                                <div>
+                                  <div style={{ marginBottom: '4px', fontWeight: 'bold' }}>미승인 서류:</div>
+                                  {unapprovedDocs.map((doc: any, idx: number) => (
+                                    <div key={idx}>• {doc.name}</div>
+                                  ))}
+                                </div>
+                              }
+                            >
+                              <Tag color="error" style={{ cursor: 'pointer' }}>
+                                {count}건
+                              </Tag>
+                            </Tooltip>
+                          );
+                        },
+                      },
+                      {
+                        title: '통합신청서',
+                        key: 'applicationForm',
+                        width: 120,
+                        align: 'center' as const,
+                        render: (_: any, record: any) => {
+                          if (record.missingFields && record.missingFields.length > 0) {
+                            return (
+                              <Tooltip title={`미비 항목: ${record.missingFields.join(', ')}`}>
+                                <Tag 
+                                  color="warning" 
+                                  style={{ cursor: 'pointer' }}
+                                  onClick={() => handleViewApplicationForm(record)}
+                                >
+                                  미비
+                                </Tag>
+                              </Tooltip>
+                            );
+                          }
+                          return (
+                            <Tag 
+                              color="success" 
+                              style={{ cursor: 'pointer' }}
+                              onClick={() => handleViewApplicationForm(record)}
+                            >
+                              완성
+                            </Tag>
+                          );
+                        },
+                      },
+                      {
                         title: '액션',
                         key: 'action',
                         width: 140,
@@ -648,10 +541,6 @@ const DocumentIssuePage: React.FC = () => {
                   </div>
                 </Card>
               </div>
-            ),
-          },
-        ]}
-      />
 
       {/* 출력될 서류 세트 모달 */}
       <Modal
