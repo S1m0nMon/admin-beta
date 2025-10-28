@@ -208,6 +208,56 @@ const UserDetailPage: React.FC = () => {
             const foundUser = users.find((u: any) => u.id === userId);
             
             if (foundUser) {
+              // 보완 서류 파싱 (형식: "서류명:사유:검토자:검토일")
+              const supplementDocs: any[] = [];
+              if (foundUser.supplementDocuments) {
+                const supplements = foundUser.supplementDocuments.split('|');
+                supplements.forEach((sup: string) => {
+                  const [docType, reason, reviewer, reviewDate] = sup.split(':');
+                  if (docType && reason) {
+                    supplementDocs.push({
+                      type: docType.trim(),
+                      status: '보완요청' as const,
+                      submittedDate: foundUser.createdAt || '2024-01-01',
+                      reviewedDate: reviewDate?.trim(),
+                      supplementReason: reason.trim(),
+                      reviewer: reviewer?.trim(),
+                      documentImage: `https://via.placeholder.com/300x200/FF9800/FFFFFF?text=${encodeURIComponent(docType.trim())}`
+                    });
+                  }
+                });
+              }
+
+              // 서류 상태 파싱 (형식: "서류명:상태:제출일")
+              const allDocs: any[] = [];
+              if (foundUser.documentStatuses) {
+                const docStatuses = foundUser.documentStatuses.split('|');
+                docStatuses.forEach((docStatus: string) => {
+                  const [docType, status, submittedDate] = docStatus.split(':');
+                  if (docType) {
+                    // CSV 상태를 UI 상태로 매핑
+                    let uiStatus: '승인' | '보완요청' | '제출됨' | '제출대기' = '제출대기';
+                    if (status === '승인') uiStatus = '승인';
+                    else if (status === '검토중') uiStatus = '제출됨';
+                    else if (status === '검토대기중' || !status) uiStatus = '제출대기';
+
+                    allDocs.push({
+                      type: docType.trim(),
+                      status: uiStatus,
+                      submittedDate: submittedDate?.trim() || undefined,
+                      reviewer: status === '승인' ? '김관리자' : undefined,
+                      reviewedDate: status === '승인' && submittedDate ? submittedDate : undefined,
+                      // 제출된 서류만 이미지 표시 (submittedDate가 있을 때만)
+                      documentImage: submittedDate ? `https://via.placeholder.com/300x200/${
+                        status === '승인' ? '4CAF50' : 
+                        status === '검토중' ? '3b82f6' : 
+                        'fbbf24'
+                      }/FFFFFF?text=${encodeURIComponent(docType.trim())}` : undefined
+                    });
+                  }
+                });
+              }
+
               // 사용자 데이터 구성
               const userData: User = {
                 id: foundUser.id,
@@ -234,22 +284,13 @@ const UserDetailPage: React.FC = () => {
                   passportExpiry: '',
                   passportIssueDate: ''
                 } : undefined,
-                documents: [
-                  {
-                    type: '여권사본',
-                    status: '승인',
-                    submittedDate: foundUser.createdAt,
-                    reviewedDate: foundUser.createdAt,
-                    reviewer: '김관리자',
-                    documentImage: 'https://via.placeholder.com/300x200/4CAF50/FFFFFF?text=여권사본'
-                  }
-                ],
+                documents: [...allDocs, ...supplementDocs],
                 serviceHistory: [
                   {
                     serviceName: '신규 외국인등록증 발급',
                     requestDate: foundUser.createdAt,
                     status: '진행중',
-                    progress: '서류 검토 중'
+                    progress: foundUser.progressStatus
                   }
                 ]
               };
