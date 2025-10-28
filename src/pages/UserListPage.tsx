@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Table, Button, Tag, Typography, Card, Input, Select, Row, Col, Form, Modal, Spin, message } from 'antd';
+import { Table, Button, Tag, Typography, Card, Input, Select, Row, Col, Form, Modal, Spin, message, Checkbox } from 'antd';
 import { SearchOutlined, FilterOutlined, ExclamationCircleOutlined, CheckCircleOutlined, CloseCircleOutlined, DownloadOutlined } from '@ant-design/icons';
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
@@ -547,47 +547,39 @@ const UserListPage: React.FC = () => {
       );
     }
 
-    // 대학교 필터
-    if (filterValues.university) {
-      filtered = filtered.filter(user => user.university === filterValues.university);
+    // 대학교 필터 (multi select)
+    if (filterValues.universities && filterValues.universities.length > 0) {
+      filtered = filtered.filter(user => filterValues.universities.includes(user.university));
     }
 
-    // 학위구분 필터
-    if (filterValues.degreeType) {
-      filtered = filtered.filter(user => user.degreeType === filterValues.degreeType);
+    // 학위구분 필터 (multi select)
+    if (filterValues.degreeTypes && filterValues.degreeTypes.length > 0) {
+      filtered = filtered.filter(user => filterValues.degreeTypes.includes(user.degreeType));
     }
 
-    // 진행상태 필터
-    if (filterValues.progressStatus) {
-      filtered = filtered.filter(user => user.progressStatus === filterValues.progressStatus);
+    // 진행상태 필터 (multi select)
+    if (filterValues.progressStatuses && filterValues.progressStatuses.length > 0) {
+      filtered = filtered.filter(user => filterValues.progressStatuses.includes(user.progressStatus));
     }
 
-    // 결제여부 필터
-    if (filterValues.paymentStatus) {
-      filtered = filtered.filter(user => user.paymentStatus === filterValues.paymentStatus);
+    // 차수 필터 (multi select)
+    if (filterValues.rounds && filterValues.rounds.length > 0) {
+      filtered = filtered.filter(user => filterValues.rounds.includes(user.round));
     }
 
-    // 출입국 연번 부여 여부 필터
+    // 결제완료 체크박스
+    if (filterValues.isPaid) {
+      filtered = filtered.filter(user => user.paymentStatus === 'paid');
+    }
+
+    // 출입국 연번 체크박스
     if (filterValues.hasImmigrationNumber) {
-      if (filterValues.hasImmigrationNumber === 'yes') {
-        filtered = filtered.filter(user => user.immigrationNumber);
-      } else if (filterValues.hasImmigrationNumber === 'no') {
-        filtered = filtered.filter(user => !user.immigrationNumber);
-      }
+      filtered = filtered.filter(user => user.immigrationNumber);
     }
 
-    // 관납료 납부 여부 필터
+    // 관납료 체크박스
     if (filterValues.hasReceipt) {
-      if (filterValues.hasReceipt === 'yes') {
-        filtered = filtered.filter(user => user.receiptNumber);
-      } else if (filterValues.hasReceipt === 'no') {
-        filtered = filtered.filter(user => !user.receiptNumber);
-      }
-    }
-
-    // 차수 필터
-    if (filterValues.round) {
-      filtered = filtered.filter(user => user.round === filterValues.round);
+      filtered = filtered.filter(user => user.receiptNumber);
     }
 
     setDisplayUsers(filtered);
@@ -707,80 +699,120 @@ const UserListPage: React.FC = () => {
 
       {/* 검색 및 필터 영역 */}
       <Card size="small" style={{ marginBottom: '24px' }}>
-        <Form form={form} layout="inline" onValuesChange={handleFilterChange}>
-          <Row gutter={[16, 16]} style={{ width: '100%' }}>
+        <Form form={form} layout="vertical" onValuesChange={handleFilterChange}>
+          <Row gutter={[16, 16]}>
+            {/* 검색 */}
             <Col xs={24} sm={12} md={8} lg={6}>
-              <Search
-                placeholder="이름, 학번, 생년월일, 이메일로 검색"
-                allowClear
-                onSearch={handleSearch}
-                style={{ width: '100%' }}
-                prefix={<SearchOutlined />}
-              />
+              <Form.Item label="검색" style={{ margin: 0 }}>
+                <Search
+                  placeholder="이름, 학번, 생년월일, 이메일"
+                  allowClear
+                  onSearch={handleSearch}
+                  style={{ width: '100%' }}
+                  prefix={<SearchOutlined />}
+                />
+              </Form.Item>
             </Col>
+
+            {/* 대학교 (Multi Select) */}
             <Col xs={24} sm={12} md={8} lg={6}>
-              <Form.Item name="university" style={{ margin: 0, width: '100%' }}>
-                <Select placeholder="대학교" allowClear style={{ width: '100%' }}>
+              <Form.Item name="universities" label="대학교" style={{ margin: 0 }}>
+                <Select 
+                  mode="multiple"
+                  placeholder="선택하세요" 
+                  allowClear 
+                  style={{ width: '100%' }}
+                  maxTagCount="responsive"
+                >
                   {universities.map(uni => (
                     <Option key={uni} value={uni}>{uni}</Option>
                   ))}
                 </Select>
               </Form.Item>
             </Col>
+
+            {/* 학위구분 (Multi Select) */}
             <Col xs={24} sm={12} md={8} lg={4}>
-              <Form.Item name="degreeType" style={{ margin: 0, width: '100%' }}>
-                <Select placeholder="학위구분" allowClear style={{ width: '100%' }}>
+              <Form.Item name="degreeTypes" label="학위구분" style={{ margin: 0 }}>
+                <Select 
+                  mode="multiple"
+                  placeholder="선택하세요" 
+                  allowClear 
+                  style={{ width: '100%' }}
+                  maxTagCount="responsive"
+                >
                   {degreeTypes.map(degree => (
                     <Option key={degree} value={degree}>{degree}</Option>
                   ))}
                 </Select>
               </Form.Item>
             </Col>
-            <Col xs={24} sm={12} md={8} lg={4}>
-              <Form.Item name="progressStatus" style={{ margin: 0, width: '100%' }}>
-                <Select placeholder="진행상태" allowClear style={{ width: '100%' }}>
+
+            {/* 진행상태 (Multi Select) */}
+            <Col xs={24} sm={12} md={8} lg={6}>
+              <Form.Item name="progressStatuses" label="진행상태" style={{ margin: 0 }}>
+                <Select 
+                  mode="multiple"
+                  placeholder="선택하세요" 
+                  allowClear 
+                  style={{ width: '100%' }}
+                  maxTagCount="responsive"
+                >
                   {progressStatuses.map(status => (
                     <Option key={status} value={status}>{status}</Option>
                   ))}
                 </Select>
               </Form.Item>
             </Col>
-            <Col xs={24} sm={12} md={8} lg={4}>
-              <Form.Item name="paymentStatus" style={{ margin: 0, width: '100%' }}>
-                <Select placeholder="결제여부" allowClear style={{ width: '100%' }}>
-                  <Option value="paid">결제완료</Option>
-                  <Option value="unpaid">미결제</Option>
-                </Select>
-              </Form.Item>
-            </Col>
-            <Col xs={24} sm={12} md={8} lg={4}>
-              <Form.Item name="hasImmigrationNumber" style={{ margin: 0, width: '100%' }}>
-                <Select placeholder="출입국 연번" allowClear style={{ width: '100%' }}>
-                  <Option value="yes">연번 부여됨</Option>
-                  <Option value="no">연번 미부여</Option>
-                </Select>
-              </Form.Item>
-            </Col>
-            <Col xs={24} sm={12} md={8} lg={4}>
-              <Form.Item name="hasReceipt" style={{ margin: 0, width: '100%' }}>
-                <Select placeholder="관납료" allowClear style={{ width: '100%' }}>
-                  <Option value="yes">납부 완료</Option>
-                  <Option value="no">미납</Option>
-                </Select>
-              </Form.Item>
-            </Col>
+
+            {/* 차수 (Multi Select) */}
             <Col xs={24} sm={12} md={8} lg={3}>
-              <Form.Item name="round" style={{ margin: 0, width: '100%' }}>
-                <Select placeholder="차수" allowClear style={{ width: '100%' }}>
+              <Form.Item name="rounds" label="차수" style={{ margin: 0 }}>
+                <Select 
+                  mode="multiple"
+                  placeholder="선택하세요" 
+                  allowClear 
+                  style={{ width: '100%' }}
+                  maxTagCount="responsive"
+                >
                   <Option value="1">1차</Option>
                   <Option value="2">2차</Option>
                 </Select>
               </Form.Item>
             </Col>
+
+            {/* 체크박스 영역 */}
+            <Col xs={24} sm={12} md={8} lg={6}>
+              <Form.Item label="상태 필터" style={{ margin: 0 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <Form.Item name="isPaid" valuePropName="checked" style={{ margin: 0 }}>
+                    <Checkbox>결제완료</Checkbox>
+                  </Form.Item>
+                  <Form.Item name="hasImmigrationNumber" valuePropName="checked" style={{ margin: 0 }}>
+                    <Checkbox>출입국 연번</Checkbox>
+                  </Form.Item>
+                  <Form.Item name="hasReceipt" valuePropName="checked" style={{ margin: 0 }}>
+                    <Checkbox>관납료 납부</Checkbox>
+                  </Form.Item>
+                </div>
+              </Form.Item>
+            </Col>
+
+            {/* 필터 초기화 버튼 */}
             <Col xs={24} sm={12} md={8} lg={3}>
-              <Button icon={<FilterOutlined />} onClick={() => form.resetFields()}>
-                필터 초기화
-              </Button>
+              <Form.Item label=" " style={{ margin: 0 }}>
+                <Button 
+                  icon={<FilterOutlined />} 
+                  onClick={() => {
+                    form.resetFields();
+                    setSearchText('');
+                    setDisplayUsers(users);
+                  }}
+                  block
+                >
+                  필터 초기화
+                </Button>
+              </Form.Item>
             </Col>
           </Row>
         </Form>
