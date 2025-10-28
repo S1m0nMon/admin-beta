@@ -1,12 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Select, Row, Col, Typography, Button, Form, message, Table, Tag, Space, Input, Modal, Tooltip } from 'antd';
+import { Card, Select, Row, Col, Typography, Button, Form, message, Table, Tag, Space, Input, Modal, Tooltip, Spin } from 'antd';
 import { FileTextOutlined, DownloadOutlined, UserOutlined, CheckCircleOutlined, SearchOutlined, FilterOutlined, EyeOutlined } from '@ant-design/icons';
+import Papa from 'papaparse';
 
 const { Title, Text } = Typography;
 const { Option } = Select;
 
 const DocumentIssuePage: React.FC = () => {
   const [filterForm] = Form.useForm();
+  const [loading, setLoading] = useState<boolean>(true);
+  const [readyForPrintCustomers, setReadyForPrintCustomers] = useState<any[]>([]);
   const [filteredPrintCustomers, setFilteredPrintCustomers] = useState<any[]>([]);
   const [isDocumentSetModalVisible, setIsDocumentSetModalVisible] = useState<boolean>(false);
   const [selectedCustomerForPreview, setSelectedCustomerForPreview] = useState<any>(null);
@@ -26,8 +29,60 @@ const DocumentIssuePage: React.FC = () => {
     { value: '등록금납입증명서', label: '등록금납입증명서' },
   ];
 
-  // 출력 대상자 (출입국 연번 부여된 모든 학생)
-  const readyForPrintCustomers = [
+  // CSV에서 출력 대상자 로드
+  useEffect(() => {
+    setLoading(true);
+    fetch('/sample-users.csv')
+      .then(response => response.text())
+      .then(csvText => {
+        Papa.parse(csvText, {
+          header: true,
+          skipEmptyLines: true,
+          complete: (results) => {
+            const users = results.data as any[];
+            
+            // 출입국 연번이 있는 사용자만 필터링
+            const printUsers = users
+              .filter((user: any) => user.immigrationNumber)
+              .map((user: any) => ({
+                id: user.id,
+                name: user.name,
+                studentId: user.studentId,
+                email: user.email,
+                university: user.university,
+                degreeType: user.degreeType,
+                immigrationNumber: user.immigrationNumber,
+                receiptNumber: user.receiptNumber,
+                missingFields: [],  // TODO: CSV에서 로드하거나 자동 계산
+                documentsForPrint: [
+                  { name: '통합신청서', pages: 2, status: '승인' },
+                  { name: '여권사본', pages: 1, status: '승인' },
+                  { name: '사증발급확인서', pages: 1, status: '승인' },
+                  { name: '재학증명서', pages: 1, status: '승인' },
+                  { name: '거주지 서류', pages: 1, status: '승인' },
+                  { name: '재정유지확인서', pages: 1, status: '승인' },
+                  { name: 'GKS 증명서', pages: 1, status: user.receiptNumber ? '승인' : '미승인' },
+                  { name: '유학경비보증', pages: 1, status: '승인' },
+                  { name: '등록금납입증명서', pages: 1, status: '승인' },
+                ]
+              }));
+            
+            setReadyForPrintCustomers(printUsers);
+            setFilteredPrintCustomers(printUsers);
+            setLoading(false);
+          },
+          error: () => {
+            setLoading(false);
+          }
+        });
+      })
+      .catch(() => {
+        setLoading(false);
+      });
+  }, []);
+
+  // 기존 하드코딩 데이터 (더 이상 사용 안함)
+  const _oldData = [
     { 
       id: 4, 
       name: '최지영', 
@@ -166,10 +221,6 @@ const DocumentIssuePage: React.FC = () => {
   };
 
 
-  // 초기 로드 시 모든 출력 대상자 표시
-  useEffect(() => {
-    setFilteredPrintCustomers(readyForPrintCustomers);
-  }, []);
 
   // 필터 적용
   const handleFilterChange = () => {
@@ -207,12 +258,20 @@ const DocumentIssuePage: React.FC = () => {
     setFilteredPrintCustomers(readyForPrintCustomers);
   };
 
+  if (loading) {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '400px' }}>
+        <Spin size="large" tip="출력 대상자 정보를 불러오는 중..." />
+      </div>
+    );
+  }
+
   return (
     <div>
       <div style={{ marginBottom: '24px' }}>
         <Title level={2}>서류 출력</Title>
         <Text type="secondary">
-          출입국 연번이 부여된 학생들의 서류를 출력할 수 있습니다.
+          출입국 연번이 부여된 학생들의 서류를 출력할 수 있습니다. (CSV 데이터: {readyForPrintCustomers.length}명)
         </Text>
       </div>
 
