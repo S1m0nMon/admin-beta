@@ -44,28 +44,63 @@ const DocumentIssuePage: React.FC = () => {
             // 출입국 연번이 있는 사용자만 필터링
             const printUsers = users
               .filter((user: any) => user.immigrationNumber)
-              .map((user: any) => ({
-                id: user.id,
-                name: user.name,
-                studentId: user.studentId,
-                email: user.email,
-                university: user.university,
-                degreeType: user.degreeType,
-                immigrationNumber: user.immigrationNumber,
-                receiptNumber: user.receiptNumber,
-                missingFields: [],  // TODO: CSV에서 로드하거나 자동 계산
-                documentsForPrint: [
-                  { name: '통합신청서', pages: 2, status: '승인' },
-                  { name: '여권사본', pages: 1, status: '승인' },
-                  { name: '사증발급확인서', pages: 1, status: '승인' },
-                  { name: '재학증명서', pages: 1, status: '승인' },
-                  { name: '거주지 서류', pages: 1, status: '승인' },
-                  { name: '재정유지확인서', pages: 1, status: '승인' },
-                  { name: 'GKS 증명서', pages: 1, status: user.receiptNumber ? '승인' : '미승인' },
-                  { name: '유학경비보증', pages: 1, status: '승인' },
-                  { name: '등록금납입증명서', pages: 1, status: '승인' },
-                ]
-              }));
+              .map((user: any) => {
+                // CSV의 documentStatuses 파싱 (형식: "서류명:상태:제출일|...")
+                const documentsForPrint: any[] = [];
+                const missingDocs: string[] = [];
+                
+                // 필수 서류 목록
+                const requiredDocs = ['여권사본', '증명사진', '사증발급확인서', '거주지 서류', '재학증명서'];
+                
+                if (user.documentStatuses) {
+                  const docStatuses = user.documentStatuses.split('|');
+                  docStatuses.forEach((docStatus: string) => {
+                    const [docType, status, submittedDate] = docStatus.split(':');
+                    if (docType) {
+                      const docName = docType.trim();
+                      const docStatus = status?.trim() === '승인' ? '승인' : '미승인';
+                      
+                      documentsForPrint.push({
+                        name: docName,
+                        pages: 1,
+                        status: docStatus
+                      });
+                      
+                      // 필수 서류가 승인되지 않았으면 미비 항목으로 추가
+                      if (requiredDocs.includes(docName) && docStatus === '미승인') {
+                        missingDocs.push(docName);
+                      }
+                    }
+                  });
+                }
+                
+                // 통합신청서는 항상 포함 (2페이지)
+                documentsForPrint.unshift({ name: '통합신청서', pages: 2, status: '승인' });
+                
+                // 보완 서류가 있으면 미비 항목에 추가
+                if (user.supplementDocuments) {
+                  const supplements = user.supplementDocuments.split('|');
+                  supplements.forEach((sup: string) => {
+                    const [docType] = sup.split(':');
+                    if (docType && !missingDocs.includes(docType.trim())) {
+                      missingDocs.push(docType.trim());
+                    }
+                  });
+                }
+                
+                return {
+                  id: user.id,
+                  name: user.name,
+                  studentId: user.studentId,
+                  email: user.email,
+                  university: user.university,
+                  degreeType: user.degreeType,
+                  immigrationNumber: user.immigrationNumber,
+                  receiptNumber: user.receiptNumber,
+                  missingFields: missingDocs,
+                  documentsForPrint: documentsForPrint
+                };
+              });
             
             setReadyForPrintCustomers(printUsers);
             setFilteredPrintCustomers(printUsers);
