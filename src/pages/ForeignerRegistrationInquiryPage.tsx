@@ -17,6 +17,7 @@ interface User {
   degreeType: string;
   round: string;
   progressStatus: string;
+  inquirySuccess: boolean;
 }
 
 const ForeignerRegistrationInquiryPage: React.FC = () => {
@@ -55,7 +56,8 @@ const ForeignerRegistrationInquiryPage: React.FC = () => {
                 university: row.university,
                 degreeType: row.degreeType,
                 round: row.round,
-                progressStatus: row.progressStatus
+                progressStatus: row.progressStatus,
+                inquirySuccess: row.inquirySuccess === 'true' || row.inquirySuccess === true
               }));
             setUsers(parsedUsers);
             setFilteredUsers(parsedUsers);
@@ -102,7 +104,7 @@ const ForeignerRegistrationInquiryPage: React.FC = () => {
     // TODO: 실제 조회 API 호출
     const updatedUsers = users.map(u => 
       u.id === user.id 
-        ? { ...u, inquiryCount: u.inquiryCount + 1 }
+        ? { ...u, inquiryCount: u.inquiryCount + 1, inquirySuccess: true }
         : u
     );
     setUsers(updatedUsers);
@@ -111,6 +113,21 @@ const ForeignerRegistrationInquiryPage: React.FC = () => {
     handleFilterChange();
     
     message.success(`${user.name}의 외국인등록번호를 조회했습니다.`);
+  };
+
+  // 일괄 조회
+  const handleBatchInquiry = () => {
+    const updatedUsers = users.map(u => 
+      filteredUsers.some(fu => fu.id === u.id)
+        ? { ...u, inquiryCount: u.inquiryCount + 1, inquirySuccess: true }
+        : u
+    );
+    setUsers(updatedUsers);
+    
+    // 필터 재적용
+    handleFilterChange();
+    
+    message.success(`선택된 ${filteredUsers.length}명의 외국인등록번호를 일괄 조회했습니다.`);
   };
 
   const columns = [
@@ -139,9 +156,29 @@ const ForeignerRegistrationInquiryPage: React.FC = () => {
       width: 80,
       align: 'center' as const,
       render: (gender: string) => (
-        <Tag color={gender === '남' ? 'blue' : gender === '여' ? 'pink' : 'default'}>
-          {gender}
-        </Tag>
+        <Text>{gender}</Text>
+      ),
+    },
+    {
+      title: '대학교',
+      dataIndex: 'university',
+      key: 'university',
+      width: 120,
+    },
+    {
+      title: '학위구분',
+      dataIndex: 'degreeType',
+      key: 'degreeType',
+      width: 100,
+    },
+    {
+      title: '차수',
+      dataIndex: 'round',
+      key: 'round',
+      width: 80,
+      align: 'center' as const,
+      render: (round: string) => (
+        <Text>{round ? `${round}차` : '-'}</Text>
       ),
     },
     {
@@ -158,8 +195,18 @@ const ForeignerRegistrationInquiryPage: React.FC = () => {
       width: 100,
       align: 'center' as const,
       render: (count: number) => (
-        <Tag color={count > 0 ? 'blue' : 'default'}>
-          {count}회
+        <Text>{count}회</Text>
+      ),
+    },
+    {
+      title: '조회 성공',
+      dataIndex: 'inquirySuccess',
+      key: 'inquirySuccess',
+      width: 100,
+      align: 'center' as const,
+      render: (success: boolean) => (
+        <Tag color={success ? 'green' : 'default'}>
+          {success ? '성공' : '미조회'}
         </Tag>
       ),
     },
@@ -192,12 +239,18 @@ const ForeignerRegistrationInquiryPage: React.FC = () => {
     <div>
       <div style={{ marginBottom: '24px' }}>
         <Title level={2}>외국인등록번호 조회</Title>
-        <Text type="secondary">
-          출입국 제출이 완료된 학생들의 외국인등록번호를 조회할 수 있습니다. (대상: {users.length}명)
-        </Text>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginTop: '8px' }}>
+          <Text type="secondary">
+            출입국 제출이 완료된 학생들의 외국인등록번호를 조회할 수 있습니다.
+          </Text>
+          <Space>
+            <Tag color="blue">전체 대상: {users.length}명</Tag>
+            <Tag color="green">조회 성공: {users.filter(u => u.inquirySuccess).length}명</Tag>
+          </Space>
+        </div>
       </div>
 
-      {/* 필터 섹션 */}
+      {/* 필터 및 일괄 조회 섹션 */}
       <Card size="small" style={{ marginBottom: '16px' }}>
         <Form 
           form={form} 
@@ -205,7 +258,7 @@ const ForeignerRegistrationInquiryPage: React.FC = () => {
           onValuesChange={handleFilterChange}
         >
           <Row gutter={[16, 16]} style={{ width: '100%' }}>
-            <Col xs={24} sm={8} md={6}>
+            <Col xs={24} sm={6} md={5}>
               <Form.Item name="university" style={{ margin: 0 }}>
                 <Select 
                   placeholder="대학교" 
@@ -220,7 +273,7 @@ const ForeignerRegistrationInquiryPage: React.FC = () => {
                 </Select>
               </Form.Item>
             </Col>
-            <Col xs={24} sm={8} md={6}>
+            <Col xs={24} sm={6} md={5}>
               <Form.Item name="degreeType" style={{ margin: 0 }}>
                 <Select 
                   placeholder="학위구분" 
@@ -233,7 +286,7 @@ const ForeignerRegistrationInquiryPage: React.FC = () => {
                 </Select>
               </Form.Item>
             </Col>
-            <Col xs={24} sm={8} md={6}>
+            <Col xs={24} sm={6} md={5}>
               <Form.Item name="round" style={{ margin: 0 }}>
                 <Select 
                   placeholder="차수" 
@@ -245,12 +298,23 @@ const ForeignerRegistrationInquiryPage: React.FC = () => {
                 </Select>
               </Form.Item>
             </Col>
-            <Col xs={24} sm={8} md={6}>
+            <Col xs={24} sm={6} md={4}>
               <Button 
                 onClick={handleResetFilter}
                 style={{ width: '100%' }}
               >
                 필터 초기화
+              </Button>
+            </Col>
+            <Col xs={24} sm={12} md={5}>
+              <Button 
+                type="primary"
+                icon={<SearchOutlined />}
+                onClick={handleBatchInquiry}
+                style={{ width: '100%' }}
+                disabled={filteredUsers.length === 0}
+              >
+                일괄 조회 ({filteredUsers.length}명)
               </Button>
             </Col>
           </Row>
@@ -283,7 +347,7 @@ const ForeignerRegistrationInquiryPage: React.FC = () => {
             showSizeChanger: true,
             showTotal: (total) => `총 ${total}명`,
           }}
-          scroll={{ x: 800 }}
+          scroll={{ x: 1200 }}
         />
 
         <div style={{ 

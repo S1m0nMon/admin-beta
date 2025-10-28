@@ -393,7 +393,7 @@ const DocumentIssuePage: React.FC = () => {
                         },
                       },
                       {
-                        title: '승인 서류',
+                        title: '준비 완료 서류',
                         key: 'approvedDocs',
                         width: 100,
                         align: 'center' as const,
