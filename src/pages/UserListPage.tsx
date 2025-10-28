@@ -697,29 +697,28 @@ const UserListPage: React.FC = () => {
       </div>
 
 
-      {/* 검색 및 필터 영역 */}
+      {/* 검색 영역 */}
+      <Card size="small" style={{ marginBottom: '16px' }}>
+        <Search
+          placeholder="이름, 학번, 생년월일, 이메일로 검색"
+          allowClear
+          onSearch={handleSearch}
+          size="large"
+          style={{ width: '100%' }}
+          prefix={<SearchOutlined />}
+        />
+      </Card>
+
+      {/* 필터 영역 */}
       <Card size="small" style={{ marginBottom: '24px' }}>
         <Form form={form} layout="vertical" onValuesChange={handleFilterChange}>
-          <Row gutter={[16, 16]}>
-            {/* 검색 */}
-            <Col xs={24} sm={12} md={8} lg={6}>
-              <Form.Item label="검색" style={{ margin: 0 }}>
-                <Search
-                  placeholder="이름, 학번, 생년월일, 이메일"
-                  allowClear
-                  onSearch={handleSearch}
-                  style={{ width: '100%' }}
-                  prefix={<SearchOutlined />}
-                />
-              </Form.Item>
-            </Col>
-
-            {/* 대학교 (Multi Select) */}
-            <Col xs={24} sm={12} md={8} lg={6}>
+          {/* Multi-Select 필터 그룹 */}
+          <Row gutter={[16, 16]} style={{ marginBottom: '16px' }}>
+            <Col xs={24} sm={12} md={6}>
               <Form.Item name="universities" label="대학교" style={{ margin: 0 }}>
                 <Select 
                   mode="multiple"
-                  placeholder="선택하세요" 
+                  placeholder="전체" 
                   allowClear 
                   style={{ width: '100%' }}
                   maxTagCount="responsive"
@@ -731,12 +730,11 @@ const UserListPage: React.FC = () => {
               </Form.Item>
             </Col>
 
-            {/* 학위구분 (Multi Select) */}
-            <Col xs={24} sm={12} md={8} lg={4}>
+            <Col xs={24} sm={12} md={6}>
               <Form.Item name="degreeTypes" label="학위구분" style={{ margin: 0 }}>
                 <Select 
                   mode="multiple"
-                  placeholder="선택하세요" 
+                  placeholder="전체" 
                   allowClear 
                   style={{ width: '100%' }}
                   maxTagCount="responsive"
@@ -748,12 +746,11 @@ const UserListPage: React.FC = () => {
               </Form.Item>
             </Col>
 
-            {/* 진행상태 (Multi Select) */}
-            <Col xs={24} sm={12} md={8} lg={6}>
+            <Col xs={24} sm={12} md={8}>
               <Form.Item name="progressStatuses" label="진행상태" style={{ margin: 0 }}>
                 <Select 
                   mode="multiple"
-                  placeholder="선택하세요" 
+                  placeholder="전체" 
                   allowClear 
                   style={{ width: '100%' }}
                   maxTagCount="responsive"
@@ -765,12 +762,11 @@ const UserListPage: React.FC = () => {
               </Form.Item>
             </Col>
 
-            {/* 차수 (Multi Select) */}
-            <Col xs={24} sm={12} md={8} lg={3}>
+            <Col xs={24} sm={12} md={4}>
               <Form.Item name="rounds" label="차수" style={{ margin: 0 }}>
                 <Select 
                   mode="multiple"
-                  placeholder="선택하세요" 
+                  placeholder="전체" 
                   allowClear 
                   style={{ width: '100%' }}
                   maxTagCount="responsive"
@@ -780,39 +776,34 @@ const UserListPage: React.FC = () => {
                 </Select>
               </Form.Item>
             </Col>
+          </Row>
 
-            {/* 체크박스 영역 */}
-            <Col xs={24} sm={12} md={8} lg={6}>
-              <Form.Item label="상태 필터" style={{ margin: 0 }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <Form.Item name="isPaid" valuePropName="checked" style={{ margin: 0 }}>
-                    <Checkbox>결제완료</Checkbox>
-                  </Form.Item>
-                  <Form.Item name="hasImmigrationNumber" valuePropName="checked" style={{ margin: 0 }}>
-                    <Checkbox>출입국 연번</Checkbox>
-                  </Form.Item>
-                  <Form.Item name="hasReceipt" valuePropName="checked" style={{ margin: 0 }}>
-                    <Checkbox>관납료 납부</Checkbox>
-                  </Form.Item>
-                </div>
-              </Form.Item>
+          {/* 체크박스 필터 그룹 */}
+          <Row gutter={[16, 16]} align="middle">
+            <Col flex="auto">
+              <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap' }}>
+                <Form.Item name="isPaid" valuePropName="checked" style={{ margin: 0 }}>
+                  <Checkbox>결제완료</Checkbox>
+                </Form.Item>
+                <Form.Item name="hasImmigrationNumber" valuePropName="checked" style={{ margin: 0 }}>
+                  <Checkbox>출입국 연번 부여</Checkbox>
+                </Form.Item>
+                <Form.Item name="hasReceipt" valuePropName="checked" style={{ margin: 0 }}>
+                  <Checkbox>관납료 납부</Checkbox>
+                </Form.Item>
+              </div>
             </Col>
-
-            {/* 필터 초기화 버튼 */}
-            <Col xs={24} sm={12} md={8} lg={3}>
-              <Form.Item label=" " style={{ margin: 0 }}>
-                <Button 
-                  icon={<FilterOutlined />} 
-                  onClick={() => {
-                    form.resetFields();
-                    setSearchText('');
-                    setDisplayUsers(users);
-                  }}
-                  block
-                >
-                  필터 초기화
-                </Button>
-              </Form.Item>
+            <Col>
+              <Button 
+                icon={<FilterOutlined />} 
+                onClick={() => {
+                  form.resetFields();
+                  setSearchText('');
+                  setDisplayUsers(users);
+                }}
+              >
+                필터 초기화
+              </Button>
             </Col>
           </Row>
         </Form>
