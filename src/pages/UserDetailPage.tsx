@@ -58,8 +58,8 @@ const UserDetailPage: React.FC = () => {
   const [form] = Form.useForm();
   const [immigrationNumberSerial, setImmigrationNumberSerial] = useState<string>('');
 
-  // 샘플 데이터
-  const sampleUsers: User[] = [
+  // 샘플 데이터 (더 이상 사용 안함 - CSV에서 로드)
+  const _sampleUsers: User[] = [
     {
       id: 'APP-2024-001',
       studentId: '2024001',

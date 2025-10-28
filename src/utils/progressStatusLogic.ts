@@ -52,12 +52,6 @@ export function calculateProgressStatus(userData: UserProgressData): ProgressSta
   // 필수 서류 목록
   const requiredDocs = documents.filter(doc => doc.required);
   
-  // 제출된 서류 수
-  const submittedDocs = documents.filter(doc => doc.submittedDate);
-  
-  // 승인된 서류 수
-  const approvedDocs = documents.filter(doc => doc.status === '승인');
-  
   // 보완 요청된 서류가 있는지
   const hasSupplementRequest = documents.some(doc => doc.status === '보완요청');
   
@@ -260,7 +254,7 @@ export function onDocumentApprove(
 export function onDocumentSupplementRequest(
   userId: string,
   documentType: string,
-  reason: string,
+  _reason: string,
   currentUserData: UserProgressData
 ): ProgressStatus {
   const updatedDocuments = currentUserData.documents.map(doc =>

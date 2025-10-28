@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Select, Row, Col, Typography, Button, Form, message, Table, Tag, Space, Input, Modal, Tooltip, Badge } from 'antd';
+import { Card, Select, Row, Col, Typography, Button, Form, message, Table, Tag, Space, Input, Modal, Tooltip } from 'antd';
 import { FileTextOutlined, DownloadOutlined, UserOutlined, CheckCircleOutlined, SearchOutlined, FilterOutlined, EyeOutlined } from '@ant-design/icons';
 
 const { Title, Text } = Typography;
@@ -11,8 +11,6 @@ const DocumentIssuePage: React.FC = () => {
   const [isDocumentSetModalVisible, setIsDocumentSetModalVisible] = useState<boolean>(false);
   const [selectedCustomerForPreview, setSelectedCustomerForPreview] = useState<any>(null);
   const [selectedDocumentTypes, setSelectedDocumentTypes] = useState<string[]>([]);
-  const [isApplicationFormModalVisible, setIsApplicationFormModalVisible] = useState<boolean>(false);
-  const [selectedCustomerForApplication, setSelectedCustomerForApplication] = useState<any>(null);
 
   // 출력 가능한 서류 유형 목록
   const printableDocumentTypes = [
@@ -167,10 +165,6 @@ const DocumentIssuePage: React.FC = () => {
     setIsDocumentSetModalVisible(true);
   };
 
-  const handleViewApplicationForm = (customer: any) => {
-    setSelectedCustomerForApplication(customer);
-    setIsApplicationFormModalVisible(true);
-  };
 
   // 초기 로드 시 모든 출력 대상자 표시
   useEffect(() => {
@@ -486,25 +480,11 @@ const DocumentIssuePage: React.FC = () => {
                           if (record.missingFields && record.missingFields.length > 0) {
                             return (
                               <Tooltip title={`미비 항목: ${record.missingFields.join(', ')}`}>
-                                <Tag 
-                                  color="warning" 
-                                  style={{ cursor: 'pointer' }}
-                                  onClick={() => handleViewApplicationForm(record)}
-                                >
-                                  미비
-                                </Tag>
+                                <Tag color="warning">미비</Tag>
                               </Tooltip>
                             );
                           }
-                          return (
-                            <Tag 
-                              color="success" 
-                              style={{ cursor: 'pointer' }}
-                              onClick={() => handleViewApplicationForm(record)}
-                            >
-                              완성
-                            </Tag>
-                          );
+                          return <Tag color="success">완성</Tag>;
                         },
                       },
                       {
