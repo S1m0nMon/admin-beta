@@ -97,12 +97,13 @@ const UserDetailPage: React.FC = () => {
                 });
               }
 
-              // 서류 상태 파싱 (형식: "서류명:상태:제출일")
+              // 서류 상태 파싱 (형식: "서류명:상태:제출일:검토자")
               const allDocs: any[] = [];
               if (foundUser.documentStatuses) {
                 const docStatuses = foundUser.documentStatuses.split('|');
                 docStatuses.forEach((docStatus: string) => {
-                  const [docType, status, submittedDate] = docStatus.split(':');
+                  const parts = docStatus.split(':');
+                  const [docType, status, submittedDate, reviewer] = parts;
                   if (docType) {
                     // CSV 상태를 UI 상태로 매핑
                     let uiStatus: '승인' | '보완요청' | '제출됨' | '제출대기' = '제출대기';
@@ -114,7 +115,7 @@ const UserDetailPage: React.FC = () => {
                       type: docType.trim(),
                       status: uiStatus,
                       submittedDate: submittedDate?.trim() || undefined,
-                      reviewer: status === '승인' ? '김관리자' : undefined,
+                      reviewer: reviewer?.trim() || undefined,
                       reviewedDate: status === '승인' && submittedDate ? submittedDate : undefined,
                       // 제출된 서류만 이미지 표시 (submittedDate가 있을 때만)
                       documentImage: submittedDate ? `https://via.placeholder.com/300x200/${
@@ -642,16 +643,28 @@ const UserDetailPage: React.FC = () => {
                                       {getStatusIcon(doc.status)}
                                       <div>
                                         <div><Text strong>{doc.type}</Text></div>
-                                        <div><Text type="secondary" style={{ fontSize: '12px' }}>문서 ID: {40880 + index}</Text></div>
+                                        <div><Text type="secondary" style={{ fontSize: '12px' }}>문서 ID: {40880 + index}</div>
+                                        {/* 검토자 배정 상태 태그 */}
+                                        {doc.submittedDate && (
+                                          <div style={{ marginTop: '4px' }}>
+                                            {doc.reviewer ? (
+                                              <Tag color="blue" size="small">검토자 배정됨</Tag>
+                                            ) : (
+                                              <Tag color="orange" size="small">검토자 대기중</Tag>
+                                            )}
+                                          </div>
+                                        )}
                                       </div>
                                     </div>
-                                    <Tag color={
-                                      doc.status === '승인' ? 'success' :
-                                      doc.status === '보완요청' ? 'error' :
-                                      doc.status === '제출됨' ? 'processing' : 'default'
-                                    }>
-                                      {doc.status}
-                                    </Tag>
+                                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
+                                      <Tag color={
+                                        doc.status === '승인' ? 'success' :
+                                        doc.status === '보완요청' ? 'error' :
+                                        doc.status === '제출됨' ? 'processing' : 'default'
+                                      }>
+                                        {doc.status}
+                                      </Tag>
+                                    </div>
                                   </div>
 
                                   {/* 보완 사유 (보완요청인 경우) */}
@@ -883,7 +896,17 @@ const UserDetailPage: React.FC = () => {
                                     <CheckCircleOutlined style={{ color: '#52c41a', fontSize: '16px' }} />
                                     <div>
                                       <div><Text strong>{doc.type}</Text></div>
-                                      <div><Text type="secondary" style={{ fontSize: '12px' }}>문서 ID: {40880 + index}</Text></div>
+                                      <div><Text type="secondary" style={{ fontSize: '12px' }}>문서 ID: {40880 + index}</div>
+                                      {/* 검토자 배정 상태 태그 */}
+                                      {doc.submittedDate && (
+                                        <div style={{ marginTop: '4px' }}>
+                                          {doc.reviewer ? (
+                                            <Tag color="blue" size="small">검토자 배정됨</Tag>
+                                          ) : (
+                                            <Tag color="orange" size="small">검토자 대기중</Tag>
+                                          )}
+                                        </div>
+                                      )}
                                     </div>
                                     <Tag color="success">승인</Tag>
                                   </div>
@@ -959,7 +982,17 @@ const UserDetailPage: React.FC = () => {
                                     <ClockCircleOutlined style={{ color: '#1890ff', fontSize: '16px' }} />
                                     <div>
                                       <div><Text strong>{doc.type}</Text></div>
-                                      <div><Text type="secondary" style={{ fontSize: '12px' }}>문서 ID: {40880 + index}</Text></div>
+                                      <div><Text type="secondary" style={{ fontSize: '12px' }}>문서 ID: {40880 + index}</div>
+                                      {/* 검토자 배정 상태 태그 */}
+                                      {doc.submittedDate && (
+                                        <div style={{ marginTop: '4px' }}>
+                                          {doc.reviewer ? (
+                                            <Tag color="blue" size="small">검토자 배정됨</Tag>
+                                          ) : (
+                                            <Tag color="orange" size="small">검토자 대기중</Tag>
+                                          )}
+                                        </div>
+                                      )}
                                     </div>
                                     <Tag color="processing">검토중</Tag>
                                   </div>
@@ -1033,7 +1066,17 @@ const UserDetailPage: React.FC = () => {
                                     <ExclamationCircleOutlined style={{ color: '#ff4d4f', fontSize: '16px' }} />
                                     <div>
                                       <div><Text strong>{doc.type}</Text></div>
-                                      <div><Text type="secondary" style={{ fontSize: '12px' }}>문서 ID: {40880 + index}</Text></div>
+                                      <div><Text type="secondary" style={{ fontSize: '12px' }}>문서 ID: {40880 + index}</div>
+                                      {/* 검토자 배정 상태 태그 */}
+                                      {doc.submittedDate && (
+                                        <div style={{ marginTop: '4px' }}>
+                                          {doc.reviewer ? (
+                                            <Tag color="blue" size="small">검토자 배정됨</Tag>
+                                          ) : (
+                                            <Tag color="orange" size="small">검토자 대기중</Tag>
+                                          )}
+                                        </div>
+                                      )}
                                     </div>
                                     <Tag color="error">보완요청</Tag>
                                   </div>
@@ -1123,7 +1166,8 @@ const UserDetailPage: React.FC = () => {
                                     <CloseCircleOutlined style={{ color: '#8c8c8c', fontSize: '16px' }} />
                                     <div>
                                       <div><Text strong>{doc.type}</Text></div>
-                                      <div><Text type="secondary" style={{ fontSize: '12px' }}>문서 ID: {40880 + index}</Text></div>
+                                      <div><Text type="secondary" style={{ fontSize: '12px' }}>문서 ID: {40880 + index}</div>
+                                      {/* 검토자 배정 상태 태그 - 제출대기는 아직 제출되지 않았으므로 표시하지 않음 */}
                                     </div>
                                     <Tag color="default">제출대기</Tag>
                                   </div>
