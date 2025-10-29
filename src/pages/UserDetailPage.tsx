@@ -56,142 +56,11 @@ const UserDetailPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [isEditModalVisible, setIsEditModalVisible] = useState<boolean>(false);
   const [selectedDocumentType, setSelectedDocumentType] = useState<string>('전체');
+  const [selectedDocumentStatus, setSelectedDocumentStatus] = useState<string>('전체');
   const [form] = Form.useForm();
   const [immigrationNumberSerial, setImmigrationNumberSerial] = useState<string>('');
   const [remarks, setRemarks] = useState<string>('');
   const [isSavingRemarks, setIsSavingRemarks] = useState<boolean>(false);
-
-  // 샘플 데이터 (더 이상 사용 안함 - CSV에서 로드)
-  const _sampleUsers: User[] = [
-    {
-      id: 'APP-2024-001',
-      studentId: '2024001',
-      name: '김철수',
-      birthDate: '1995-03-15',
-      email: 'kim@example.com',
-      phone: '010-1234-5678',
-      nationality: '대한민국',
-      foreignerRegistrationNumber: '950315-1234567',
-      immigrationNumber: '2511_서울대학교_D-2_학위_0001',
-      university: '서울대학교',
-      degreeType: '학위',
-      progressStatus: '보완 요청 중',
-      paymentStatus: 'paid',
-      paymentDate: '2024-01-10',
-      createdAt: '2024-01-15',
-      receiptNumber: 'RN-2024-001',
-      serialNumber: 'SN-001',
-      feePaymentDate: '2024-01-10',
-      passportInfo: {
-        passportNumber: 'M12345678',
-        passportExpiry: '2030-12-31',
-        passportIssueDate: '2020-12-31'
-      },
-      documents: [
-        {
-          type: '여권사본',
-          status: '승인',
-          submittedDate: '2024-01-15',
-          reviewedDate: '2024-01-16',
-          reviewer: '김관리자',
-          documentImage: 'https://via.placeholder.com/300x200/4CAF50/FFFFFF?text=여권사본'
-        },
-        {
-          type: '학력증명서',
-          status: '제출됨',
-          submittedDate: '2024-01-20',
-          reviewer: '이검토자'
-        },
-        {
-          type: '재학증명서',
-          status: '보완요청',
-          submittedDate: '2024-01-18',
-          reviewedDate: '2024-01-22',
-          supplementReason: '서명이 불분명함',
-          reviewer: '박검토자',
-          documentImage: 'https://via.placeholder.com/300x200/FF9800/FFFFFF?text=재학증명서'
-        },
-        {
-          type: '거주지 서류',
-          status: '제출대기',
-        }
-      ],
-      serviceHistory: [
-        {
-          serviceName: '신규 외국인등록증 발급',
-          requestDate: '2024-01-10',
-          status: '진행중',
-          progress: '서류 검토 중'
-        },
-        {
-          serviceName: '은행 계좌 개설',
-          requestDate: '2024-01-08',
-          status: '완료',
-          progress: '신청 완료'
-        },
-        {
-          serviceName: '모바일',
-          requestDate: '2024-01-05',
-          status: '완료',
-          progress: '개통 완료'
-        }
-      ]
-    },
-    {
-      id: 'APP-2024-002',
-      studentId: '2024002',
-      name: '이영희',
-      birthDate: '1996-07-22',
-      email: 'lee@example.com',
-      phone: '010-2345-6789',
-      nationality: '대한민국',
-      foreignerRegistrationNumber: '960722-2345678',
-      university: '연세대학교',
-      degreeType: '교환',
-      progressStatus: '서류 검토 중',
-      paymentStatus: 'paid',
-      paymentDate: '2024-01-18',
-      createdAt: '2024-01-20',
-      passportInfo: {
-        passportNumber: 'M87654321',
-        passportExpiry: '2029-08-15',
-        passportIssueDate: '2019-08-15'
-      },
-      documents: [
-        {
-          type: '여권사본',
-          status: '승인',
-          submittedDate: '2024-01-20',
-          reviewedDate: '2024-01-21',
-          reviewer: '최검토자',
-          documentImage: 'https://via.placeholder.com/300x200/4CAF50/FFFFFF?text=여권사본'
-        },
-        {
-          type: '교환학생신청서',
-          status: '제출됨',
-          submittedDate: '2024-01-25'
-        },
-        {
-          type: '학력증명서',
-          status: '제출대기',
-        }
-      ],
-      serviceHistory: [
-        {
-          serviceName: '체류기간 연장',
-          requestDate: '2024-01-15',
-          status: '진행중',
-          progress: '출입국 접수 대기'
-        },
-        {
-          serviceName: '모바일',
-          requestDate: '2024-01-12',
-          status: '완료',
-          progress: '개통 완료'
-        }
-      ]
-    }
-  ];
 
   useEffect(() => {
     setLoading(true);
@@ -385,6 +254,36 @@ const UserDetailPage: React.FC = () => {
       message.success('비고가 저장되었습니다.');
       setIsSavingRemarks(false);
     }, 500);
+  };
+
+  // 서류 상태별 필터링 함수
+  const getFilteredDocuments = () => {
+    if (!user) return [];
+    
+    let filtered = user.documents;
+    
+    
+    // 서류 상태 필터
+    if (selectedDocumentStatus !== '전체') {
+      filtered = filtered.filter(doc => doc.status === selectedDocumentStatus);
+    }
+    
+    return filtered;
+  };
+
+  // 서류 상태별 통계
+  const getDocumentStats = () => {
+    if (!user) return { total: 0, approved: 0, pending: 0, supplement: 0, waiting: 0 };
+    
+    const stats = {
+      total: user.documents.length,
+      approved: user.documents.filter(doc => doc.status === '승인').length,
+      pending: user.documents.filter(doc => doc.status === '제출됨').length,
+      supplement: user.documents.filter(doc => doc.status === '보완요청').length,
+      waiting: user.documents.filter(doc => doc.status === '제출대기').length
+    };
+    
+    return stats;
   };
 
   // 정보 행 컴포넌트
@@ -685,251 +584,586 @@ const UserDetailPage: React.FC = () => {
                       </div>
                     }
                     style={{ height: '100%' }}
-                  >
-                    <div style={{ 
-                      maxHeight: '600px', 
-                      overflowY: 'auto',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '16px'
-                    }}>
-                      {user.documents.map((doc, index) => (
-                        <div 
-                          key={index}
-                          style={{ 
-                            border: '1px solid #d9d9d9',
-                            borderRadius: '8px',
-                            padding: '16px'
-                          }}
+                    extra={
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <Text type="secondary" style={{ fontSize: '12px' }}>서류 타입:</Text>
+                        <Select
+                          value={selectedDocumentType}
+                          onChange={setSelectedDocumentType}
+                          style={{ width: 120 }}
+                          size="small"
                         >
-                          {/* 서류 헤더 */}
-                          <div style={{ 
-                            display: 'flex', 
-                            alignItems: 'center', 
-                            justifyContent: 'space-between',
-                            marginBottom: '16px'
-                          }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                              {getStatusIcon(doc.status)}
-                              <div>
-                                <div><Text strong>{doc.type}</Text></div>
-                                <div><Text type="secondary" style={{ fontSize: '12px' }}>문서 ID: {40880 + index}</Text></div>
-                              </div>
-                            </div>
-                            <Tag color={
-                              doc.status === '승인' ? 'success' :
-                              doc.status === '보완요청' ? 'error' :
-                              doc.status === '제출됨' ? 'processing' : 'default'
-                            }>
-                              {doc.status}
-                            </Tag>
-                          </div>
-
-                          {/* 보완 사유 (보완요청인 경우) */}
-                          {doc.supplementReason && (
+                          <Option value="전체">전체</Option>
+                          {Array.from(new Set(user.documents.map(doc => doc.type))).map(type => (
+                            <Option key={type} value={type}>{type}</Option>
+                          ))}
+                        </Select>
+                      </div>
+                    }
+                  >
+                    <Tabs
+                      type="card"
+                      activeKey={selectedDocumentStatus}
+                      onChange={setSelectedDocumentStatus}
+                      items={[
+                        {
+                          key: '전체',
+                          label: (
+                            <span>
+                              전체
+                              <Badge count={getDocumentStats().total} style={{ marginLeft: '8px', backgroundColor: '#ffffff', color: '#000000', border: '1px solid #d9d9d9' }} />
+                            </span>
+                          ),
+                          children: (
                             <div style={{ 
-                              border: '1px solid #ffccc7',
-                              borderRadius: '8px',
-                              padding: '12px',
-                              background: '#fff1f0',
-                              marginBottom: '16px'
+                              maxHeight: '500px', 
+                              overflowY: 'auto',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '16px'
                             }}>
-                              <div><Text strong style={{ fontSize: '13px', color: '#cf1322' }}>보완 요청</Text></div>
-                              <div style={{ marginTop: '8px' }}>
-                                <Text type="secondary" style={{ fontSize: '13px', fontWeight: 500 }}>거절 사유:</Text>
-                                <div style={{ marginTop: '4px' }}>
-                                  <Text style={{ fontSize: '13px', color: '#cf1322' }}>• {doc.supplementReason}</Text>
-                                </div>
-                              </div>
-                            </div>
-                          )}
-
-                          {/* 제출된 서류 이미지 */}
-                          {doc.documentImage && (
-                            <div style={{ marginBottom: '16px' }}>
-                              <div><Text strong style={{ fontSize: '13px', color: '#595959' }}>
-                                {doc.status === '승인' ? '승인된 문서:' : 
-                                 doc.status === '보완요청' ? '거절된 문서:' : 
-                                 '제출된 문서:'}
-                              </Text></div>
-                              <div style={{ display: 'flex', gap: '12px', marginTop: '8px', flexWrap: 'wrap' }}>
+                              {getFilteredDocuments().map((doc, index) => (
                                 <div 
-                                  className="document-thumbnail-group"
+                                  key={index}
                                   style={{ 
-                                    width: '120px',
-                                    display: 'flex',
-                                    flexDirection: 'column'
+                                    border: '1px solid #d9d9d9',
+                                    borderRadius: '8px',
+                                    padding: '16px'
                                   }}
                                 >
+                                  {/* 서류 헤더 */}
                                   <div style={{ 
-                                    position: 'relative',
-                                    width: '120px',
-                                    height: '160px',
-                                    borderRadius: '4px',
-                                    border: `2px solid ${
-                                      doc.status === '승인' ? '#52c41a' :
-                                      doc.status === '보완요청' ? '#ff4d4f' : '#d9d9d9'
-                                    }`,
-                                    background: '#f5f5f5',
-                                    overflow: 'hidden'
+                                    display: 'flex', 
+                                    alignItems: 'center', 
+                                    justifyContent: 'space-between',
+                                    marginBottom: '16px'
                                   }}>
-                                    <img 
-                                      src={doc.documentImage} 
-                                      alt={doc.type}
-                                      style={{ 
-                                        width: '100%',
-                                        height: '100%',
-                                        objectFit: 'contain',
-                                        cursor: 'pointer'
-                                      }}
-                                      onClick={() => message.info('서류 확대 보기')}
-                                    />
-                                    <div style={{
-                                      position: 'absolute',
-                                      top: '4px',
-                                      left: '4px',
-                                      fontSize: '10px',
-                                      color: '#595959',
-                                      fontWeight: 500
-                                    }}>
-                                      JPG
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                      {getStatusIcon(doc.status)}
+                                      <div>
+                                        <div><Text strong>{doc.type}</Text></div>
+                                        <div><Text type="secondary" style={{ fontSize: '12px' }}>문서 ID: {40880 + index}</Text></div>
+                                      </div>
                                     </div>
-                                    
-                                    {/* 호버 시 나타나는 버튼들 */}
-                                    <div style={{
-                                      position: 'absolute',
-                                      top: '4px',
-                                      right: '4px',
-                                      opacity: 0,
-                                      transition: 'opacity 0.3s',
-                                      display: 'flex',
-                                      gap: '4px'
-                                    }}
-                                    className="document-actions"
-                                    >
-                                      <Tooltip title="확대 보기">
-                                        <Button 
-                                          size="small" 
-                                          icon={<ExpandOutlined style={{ fontSize: '12px' }} />}
-                                          style={{ 
-                                            width: '24px', 
-                                            height: '24px',
-                                            padding: 0,
-                                            boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
-                                            border: '1px solid #d9d9d9'
-                                          }}
-                                          onClick={() => message.info('서류 확대 보기')}
-                                        />
-                                      </Tooltip>
-                                    </div>
-                                    
-                                    <div style={{
-                                      position: 'absolute',
-                                      bottom: '4px',
-                                      right: '4px',
-                                      opacity: 0,
-                                      transition: 'opacity 0.3s',
-                                      display: 'flex',
-                                      gap: '4px'
-                                    }}
-                                    className="document-actions"
-                                    >
-                                      <Tooltip title="다운로드">
-                                        <Button 
-                                          size="small" 
-                                          icon={<DownloadOutlined style={{ fontSize: '12px' }} />}
-                                          style={{ 
-                                            width: '24px', 
-                                            height: '24px',
-                                            padding: 0,
-                                            boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
-                                            border: '1px solid #d9d9d9'
-                                          }}
-                                          onClick={() => message.info('서류 다운로드')}
-                                        />
-                                      </Tooltip>
-                                    </div>
+                                    <Tag color={
+                                      doc.status === '승인' ? 'success' :
+                                      doc.status === '보완요청' ? 'error' :
+                                      doc.status === '제출됨' ? 'processing' : 'default'
+                                    }>
+                                      {doc.status}
+                                    </Tag>
                                   </div>
-                                  
-                                  {/* 파일명 */}
-                                  <div style={{ marginTop: '8px', padding: '0 4px' }}>
-                                    <Text 
-                                      style={{ 
-                                        fontSize: '11px', 
-                                        color: '#595959',
-                                        display: 'block',
-                                        overflow: 'hidden',
-                                        textOverflow: 'ellipsis',
-                                        whiteSpace: 'nowrap'
+
+                                  {/* 보완 사유 (보완요청인 경우) */}
+                                  {doc.supplementReason && (
+                                    <div style={{ 
+                                      border: '1px solid #ffccc7',
+                                      borderRadius: '8px',
+                                      padding: '12px',
+                                      background: '#fff1f0',
+                                      marginBottom: '16px'
+                                    }}>
+                                      <div><Text strong style={{ fontSize: '13px', color: '#cf1322' }}>보완 요청</Text></div>
+                                      <div style={{ marginTop: '8px' }}>
+                                        <Text type="secondary" style={{ fontSize: '13px', fontWeight: 500 }}>거절 사유:</Text>
+                                        <div style={{ marginTop: '4px' }}>
+                                          <Text style={{ fontSize: '13px', color: '#cf1322' }}>• {doc.supplementReason}</Text>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {/* 제출된 서류 이미지 */}
+                                  {doc.documentImage && (
+                                    <div style={{ marginBottom: '16px' }}>
+                                      <div><Text strong style={{ fontSize: '13px', color: '#595959' }}>
+                                        {doc.status === '승인' ? '승인된 문서:' : 
+                                         doc.status === '보완요청' ? '거절된 문서:' : 
+                                         '제출된 문서:'}
+                                      </Text></div>
+                                      <div style={{ display: 'flex', gap: '12px', marginTop: '8px', flexWrap: 'wrap' }}>
+                                        <div 
+                                          className="document-thumbnail-group"
+                                          style={{ 
+                                            width: '120px',
+                                            display: 'flex',
+                                            flexDirection: 'column'
+                                          }}
+                                        >
+                                          <div style={{ 
+                                            position: 'relative',
+                                            width: '120px',
+                                            height: '160px',
+                                            borderRadius: '4px',
+                                            border: `2px solid ${
+                                              doc.status === '승인' ? '#52c41a' :
+                                              doc.status === '보완요청' ? '#ff4d4f' : '#d9d9d9'
+                                            }`,
+                                            background: '#f5f5f5',
+                                            overflow: 'hidden'
+                                          }}>
+                                            <img 
+                                              src={doc.documentImage} 
+                                              alt={doc.type}
+                                              style={{ 
+                                                width: '100%',
+                                                height: '100%',
+                                                objectFit: 'contain',
+                                                cursor: 'pointer'
+                                              }}
+                                              onClick={() => message.info('서류 확대 보기')}
+                                            />
+                                            <div style={{
+                                              position: 'absolute',
+                                              top: '4px',
+                                              left: '4px',
+                                              fontSize: '10px',
+                                              color: '#595959',
+                                              fontWeight: 500
+                                            }}>
+                                              JPG
+                                            </div>
+                                            
+                                            {/* 호버 시 나타나는 버튼들 */}
+                                            <div style={{
+                                              position: 'absolute',
+                                              top: '4px',
+                                              right: '4px',
+                                              opacity: 0,
+                                              transition: 'opacity 0.3s',
+                                              display: 'flex',
+                                              gap: '4px'
+                                            }}
+                                            className="document-actions"
+                                            >
+                                              <Tooltip title="확대 보기">
+                                                <Button 
+                                                  size="small" 
+                                                  icon={<ExpandOutlined style={{ fontSize: '12px' }} />}
+                                                  style={{ 
+                                                    width: '24px', 
+                                                    height: '24px',
+                                                    padding: 0,
+                                                    boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
+                                                    border: '1px solid #d9d9d9'
+                                                  }}
+                                                  onClick={() => message.info('서류 확대 보기')}
+                                                />
+                                              </Tooltip>
+                                            </div>
+                                            
+                                            <div style={{
+                                              position: 'absolute',
+                                              bottom: '4px',
+                                              right: '4px',
+                                              opacity: 0,
+                                              transition: 'opacity 0.3s',
+                                              display: 'flex',
+                                              gap: '4px'
+                                            }}
+                                            className="document-actions"
+                                            >
+                                              <Tooltip title="다운로드">
+                                                <Button 
+                                                  size="small" 
+                                                  icon={<DownloadOutlined style={{ fontSize: '12px' }} />}
+                                                  style={{ 
+                                                    width: '24px', 
+                                                    height: '24px',
+                                                    padding: 0,
+                                                    boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
+                                                    border: '1px solid #d9d9d9'
+                                                  }}
+                                                  onClick={() => message.info('서류 다운로드')}
+                                                />
+                                              </Tooltip>
+                                            </div>
+                                          </div>
+                                          
+                                          {/* 파일명 */}
+                                          <div style={{ marginTop: '8px', padding: '0 4px' }}>
+                                            <Text 
+                                              style={{ 
+                                                fontSize: '11px', 
+                                                color: '#595959',
+                                                display: 'block',
+                                                overflow: 'hidden',
+                                                textOverflow: 'ellipsis',
+                                                whiteSpace: 'nowrap'
+                                              }}
+                                              title={`${doc.type}.jpg`}
+                                            >
+                                              {doc.type}.jpg
+                                            </Text>
+                                          </div>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {/* 서류 정보 */}
+                                  {doc.submittedDate && (
+                                    <div style={{ 
+                                      display: 'flex', 
+                                      flexDirection: 'column', 
+                                      gap: '4px',
+                                      fontSize: '12px',
+                                      color: '#8c8c8c',
+                                      marginBottom: '16px'
+                                    }}>
+                                      <div>제출일: {doc.submittedDate}</div>
+                                      {doc.reviewedDate && <div>검토일: {doc.reviewedDate}</div>}
+                                      {doc.reviewer && <div>검토자: {doc.reviewer}</div>}
+                                    </div>
+                                  )}
+
+                                  {/* 파일 업로드 영역 (모든 서류에 표시) */}
+                                  <div>
+                                    <div><Text strong style={{ fontSize: '13px', color: '#595959' }}>파일 업로드</Text></div>
+                                    <div 
+                                      style={{
+                                        border: '2px dashed #d9d9d9',
+                                        borderRadius: '8px',
+                                        padding: '24px',
+                                        marginTop: '8px',
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        cursor: 'pointer',
+                                        transition: 'border-color 0.3s',
+                                        background: '#fafafa'
                                       }}
-                                      title={`${doc.type}.jpg`}
+                                      onMouseEnter={(e) => e.currentTarget.style.borderColor = '#bfbfbf'}
+                                      onMouseLeave={(e) => e.currentTarget.style.borderColor = '#d9d9d9'}
+                                      onClick={() => message.info('파일 업로드 기능 준비 중')}
                                     >
-                                      {doc.type}.jpg
-                                    </Text>
+                                      <UploadOutlined style={{ fontSize: '32px', color: '#bfbfbf', marginBottom: '8px' }} />
+                                      <Text type="secondary" style={{ fontSize: '13px', textAlign: 'center' }}>
+                                        파일을 드래그 앤 드롭하거나 클릭하여 선택하세요
+                                      </Text>
+                                      <Text type="secondary" style={{ fontSize: '11px', marginTop: '4px' }}>
+                                        지원 형식: PDF, PNG, JPG, JPEG, GIF
+                                      </Text>
+                                    </div>
                                   </div>
                                 </div>
-                              </div>
+                              ))}
                             </div>
-                          )}
-
-                          {/* 서류 정보 */}
-                          {doc.submittedDate && (
+                          ),
+                        },
+                        {
+                          key: '승인',
+                          label: (
+                            <span>
+                              승인
+                              <Badge count={getDocumentStats().approved} style={{ marginLeft: '8px', backgroundColor: '#52c41a' }} />
+                            </span>
+                          ),
+                          children: (
                             <div style={{ 
-                              display: 'flex', 
-                              flexDirection: 'column', 
-                              gap: '4px',
-                              fontSize: '12px',
-                              color: '#8c8c8c',
-                              marginBottom: '16px'
+                              maxHeight: '500px', 
+                              overflowY: 'auto',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '16px'
                             }}>
-                              <div>제출일: {doc.submittedDate}</div>
-                              {doc.reviewedDate && <div>검토일: {doc.reviewedDate}</div>}
-                              {doc.reviewer && <div>검토자: {doc.reviewer}</div>}
+                              {getFilteredDocuments().filter(doc => doc.status === '승인').map((doc, index) => (
+                                <div 
+                                  key={index}
+                                  style={{ 
+                                    border: '1px solid #d9d9d9',
+                                    borderRadius: '8px',
+                                    padding: '16px',
+                                    background: '#f6ffed',
+                                    borderColor: '#b7eb8f'
+                                  }}
+                                >
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
+                                    <CheckCircleOutlined style={{ color: '#52c41a', fontSize: '16px' }} />
+                                    <div>
+                                      <div><Text strong>{doc.type}</Text></div>
+                                      <div><Text type="secondary" style={{ fontSize: '12px' }}>문서 ID: {40880 + index}</Text></div>
+                                    </div>
+                                    <Tag color="success">승인</Tag>
+                                  </div>
+                                  
+                                  {doc.documentImage && (
+                                    <div style={{ marginBottom: '12px' }}>
+                                      <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                                        <div style={{ 
+                                          width: '120px',
+                                          height: '160px',
+                                          borderRadius: '4px',
+                                          border: '2px solid #52c41a',
+                                          background: '#f5f5f5',
+                                          overflow: 'hidden'
+                                        }}>
+                                          <img 
+                                            src={doc.documentImage} 
+                                            alt={doc.type}
+                                            style={{ 
+                                              width: '100%',
+                                              height: '100%',
+                                              objectFit: 'contain'
+                                            }}
+                                          />
+                                        </div>
+                                      </div>
+                                    </div>
+                                  )}
+                                  
+                                  {doc.submittedDate && (
+                                    <div style={{ fontSize: '12px', color: '#8c8c8c' }}>
+                                      <div>제출일: {doc.submittedDate}</div>
+                                      {doc.reviewedDate && <div>검토일: {doc.reviewedDate}</div>}
+                                      {doc.reviewer && <div>검토자: {doc.reviewer}</div>}
+                                    </div>
+                                  )}
+                                </div>
+                              ))}
+                              {getFilteredDocuments().filter(doc => doc.status === '승인').length === 0 && (
+                                <Empty description="승인된 서류가 없습니다" />
+                              )}
                             </div>
-                          )}
-
-                          {/* 파일 업로드 영역 (모든 서류에 표시) */}
-                          <div>
-                            <div><Text strong style={{ fontSize: '13px', color: '#595959' }}>파일 업로드</Text></div>
-                            <div 
-                              style={{
-                                border: '2px dashed #d9d9d9',
-                                borderRadius: '8px',
-                                padding: '24px',
-                                marginTop: '8px',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                cursor: 'pointer',
-                                transition: 'border-color 0.3s',
-                                background: '#fafafa'
-                              }}
-                              onMouseEnter={(e) => e.currentTarget.style.borderColor = '#bfbfbf'}
-                              onMouseLeave={(e) => e.currentTarget.style.borderColor = '#d9d9d9'}
-                              onClick={() => message.info('파일 업로드 기능 준비 중')}
-                            >
-                              <UploadOutlined style={{ fontSize: '32px', color: '#bfbfbf', marginBottom: '8px' }} />
-                              <Text type="secondary" style={{ fontSize: '13px', textAlign: 'center' }}>
-                                파일을 드래그 앤 드롭하거나 클릭하여 선택하세요
-                              </Text>
-                              <Text type="secondary" style={{ fontSize: '11px', marginTop: '4px' }}>
-                                지원 형식: PDF, PNG, JPG, JPEG, GIF
-                              </Text>
+                          ),
+                        },
+                        {
+                          key: '제출됨',
+                          label: (
+                            <span>
+                              검토중
+                              <Badge count={getDocumentStats().pending} style={{ marginLeft: '8px', backgroundColor: '#1890ff' }} />
+                            </span>
+                          ),
+                          children: (
+                            <div style={{ 
+                              maxHeight: '500px', 
+                              overflowY: 'auto',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '16px'
+                            }}>
+                              {getFilteredDocuments().filter(doc => doc.status === '제출됨').map((doc, index) => (
+                                <div 
+                                  key={index}
+                                  style={{ 
+                                    border: '1px solid #d9d9d9',
+                                    borderRadius: '8px',
+                                    padding: '16px',
+                                    background: '#f0f9ff',
+                                    borderColor: '#91d5ff'
+                                  }}
+                                >
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
+                                    <ClockCircleOutlined style={{ color: '#1890ff', fontSize: '16px' }} />
+                                    <div>
+                                      <div><Text strong>{doc.type}</Text></div>
+                                      <div><Text type="secondary" style={{ fontSize: '12px' }}>문서 ID: {40880 + index}</Text></div>
+                                    </div>
+                                    <Tag color="processing">검토중</Tag>
+                                  </div>
+                                  
+                                  {doc.documentImage && (
+                                    <div style={{ marginBottom: '12px' }}>
+                                      <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                                        <div style={{ 
+                                          width: '120px',
+                                          height: '160px',
+                                          borderRadius: '4px',
+                                          border: '2px solid #1890ff',
+                                          background: '#f5f5f5',
+                                          overflow: 'hidden'
+                                        }}>
+                                          <img 
+                                            src={doc.documentImage} 
+                                            alt={doc.type}
+                                            style={{ 
+                                              width: '100%',
+                                              height: '100%',
+                                              objectFit: 'contain'
+                                            }}
+                                          />
+                                        </div>
+                                      </div>
+                                    </div>
+                                  )}
+                                  
+                                  {doc.submittedDate && (
+                                    <div style={{ fontSize: '12px', color: '#8c8c8c' }}>
+                                      <div>제출일: {doc.submittedDate}</div>
+                                      {doc.reviewer && <div>검토자: {doc.reviewer}</div>}
+                                    </div>
+                                  )}
+                                </div>
+                              ))}
+                              {getFilteredDocuments().filter(doc => doc.status === '제출됨').length === 0 && (
+                                <Empty description="검토중인 서류가 없습니다" />
+                              )}
                             </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                          ),
+                        },
+                        {
+                          key: '보완요청',
+                          label: (
+                            <span>
+                              보완요청
+                              <Badge count={getDocumentStats().supplement} style={{ marginLeft: '8px', backgroundColor: '#ff4d4f' }} />
+                            </span>
+                          ),
+                          children: (
+                            <div style={{ 
+                              maxHeight: '500px', 
+                              overflowY: 'auto',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '16px'
+                            }}>
+                              {getFilteredDocuments().filter(doc => doc.status === '보완요청').map((doc, index) => (
+                                <div 
+                                  key={index}
+                                  style={{ 
+                                    border: '1px solid #ffccc7',
+                                    borderRadius: '8px',
+                                    padding: '16px',
+                                    background: '#fff1f0'
+                                  }}
+                                >
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
+                                    <ExclamationCircleOutlined style={{ color: '#ff4d4f', fontSize: '16px' }} />
+                                    <div>
+                                      <div><Text strong>{doc.type}</Text></div>
+                                      <div><Text type="secondary" style={{ fontSize: '12px' }}>문서 ID: {40880 + index}</Text></div>
+                                    </div>
+                                    <Tag color="error">보완요청</Tag>
+                                  </div>
+                                  
+                                  {doc.supplementReason && (
+                                    <div style={{ 
+                                      border: '1px solid #ffccc7',
+                                      borderRadius: '8px',
+                                      padding: '12px',
+                                      background: '#fff1f0',
+                                      marginBottom: '12px'
+                                    }}>
+                                      <div><Text strong style={{ fontSize: '13px', color: '#cf1322' }}>보완 사유:</Text></div>
+                                      <div style={{ marginTop: '4px' }}>
+                                        <Text style={{ fontSize: '13px', color: '#cf1322' }}>• {doc.supplementReason}</Text>
+                                      </div>
+                                    </div>
+                                  )}
+                                  
+                                  {doc.documentImage && (
+                                    <div style={{ marginBottom: '12px' }}>
+                                      <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                                        <div style={{ 
+                                          width: '120px',
+                                          height: '160px',
+                                          borderRadius: '4px',
+                                          border: '2px solid #ff4d4f',
+                                          background: '#f5f5f5',
+                                          overflow: 'hidden'
+                                        }}>
+                                          <img 
+                                            src={doc.documentImage} 
+                                            alt={doc.type}
+                                            style={{ 
+                                              width: '100%',
+                                              height: '100%',
+                                              objectFit: 'contain'
+                                            }}
+                                          />
+                                        </div>
+                                      </div>
+                                    </div>
+                                  )}
+                                  
+                                  {doc.submittedDate && (
+                                    <div style={{ fontSize: '12px', color: '#8c8c8c' }}>
+                                      <div>제출일: {doc.submittedDate}</div>
+                                      {doc.reviewedDate && <div>검토일: {doc.reviewedDate}</div>}
+                                      {doc.reviewer && <div>검토자: {doc.reviewer}</div>}
+                                    </div>
+                                  )}
+                                </div>
+                              ))}
+                              {getFilteredDocuments().filter(doc => doc.status === '보완요청').length === 0 && (
+                                <Empty description="보완요청된 서류가 없습니다" />
+                              )}
+                            </div>
+                          ),
+                        },
+                        {
+                          key: '제출대기',
+                          label: (
+                            <span>
+                              제출대기
+                              <Badge count={getDocumentStats().waiting} style={{ marginLeft: '8px', backgroundColor: '#8c8c8c' }} />
+                            </span>
+                          ),
+                          children: (
+                            <div style={{ 
+                              maxHeight: '500px', 
+                              overflowY: 'auto',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '16px'
+                            }}>
+                              {getFilteredDocuments().filter(doc => doc.status === '제출대기').map((doc, index) => (
+                                <div 
+                                  key={index}
+                                  style={{ 
+                                    border: '1px solid #d9d9d9',
+                                    borderRadius: '8px',
+                                    padding: '16px',
+                                    background: '#fafafa'
+                                  }}
+                                >
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
+                                    <CloseCircleOutlined style={{ color: '#8c8c8c', fontSize: '16px' }} />
+                                    <div>
+                                      <div><Text strong>{doc.type}</Text></div>
+                                      <div><Text type="secondary" style={{ fontSize: '12px' }}>문서 ID: {40880 + index}</Text></div>
+                                    </div>
+                                    <Tag color="default">제출대기</Tag>
+                                  </div>
+                                  
+                                  <div style={{ 
+                                    border: '2px dashed #d9d9d9',
+                                    borderRadius: '8px',
+                                    padding: '24px',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    cursor: 'pointer',
+                                    transition: 'border-color 0.3s',
+                                    background: '#fafafa'
+                                  }}
+                                  onMouseEnter={(e) => e.currentTarget.style.borderColor = '#bfbfbf'}
+                                  onMouseLeave={(e) => e.currentTarget.style.borderColor = '#d9d9d9'}
+                                  onClick={() => message.info('파일 업로드 기능 준비 중')}
+                                >
+                                  <UploadOutlined style={{ fontSize: '32px', color: '#bfbfbf', marginBottom: '8px' }} />
+                                  <Text type="secondary" style={{ fontSize: '13px', textAlign: 'center' }}>
+                                    파일을 드래그 앤 드롭하거나 클릭하여 선택하세요
+                                  </Text>
+                                  <Text type="secondary" style={{ fontSize: '11px', marginTop: '4px' }}>
+                                    지원 형식: PDF, PNG, JPG, JPEG, GIF
+                                  </Text>
+                                </div>
+                              </div>
+                              ))}
+                              {getFilteredDocuments().filter(doc => doc.status === '제출대기').length === 0 && (
+                                <Empty description="제출대기 중인 서류가 없습니다" />
+                              )}
+                            </div>
+                          ),
+                        },
+                      ]}
+                    />
                   </Card>
                 </Col>
-
-                {/* CSS for hover effects */}
-                <style>{`
-                  .document-thumbnail-group:hover .document-actions {
-                    opacity: 1 !important;
-                  }
-                `}</style>
               </Row>
             ),
           },
@@ -1259,17 +1493,21 @@ const UserDetailPage: React.FC = () => {
                   ))}
                 </div>
 
-                {/* CSS for hover effect */}
-                <style>{`
-                  .history-thumbnail-group:hover .history-actions {
-                    opacity: 1 !important;
-                  }
-                `}</style>
               </Card>
             ),
           },
         ]}
       />
+
+      {/* CSS for hover effects */}
+      <style>{`
+        .document-thumbnail-group:hover .document-actions {
+          opacity: 1 !important;
+        }
+        .history-thumbnail-group:hover .history-actions {
+          opacity: 1 !important;
+        }
+      `}</style>
 
       {/* 정보 수정 모달 */}
       <Modal
@@ -1427,4 +1665,3 @@ const UserDetailPage: React.FC = () => {
 };
 
 export default UserDetailPage;
-

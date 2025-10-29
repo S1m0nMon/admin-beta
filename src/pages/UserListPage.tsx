@@ -471,229 +471,6 @@ const UserListPage: React.FC = () => {
       },
     },
     {
-      title: '미제출',
-      key: 'notSubmitted',
-      width: 90,
-      align: 'center' as const,
-      render: (_: any, record: User) => {
-        // 학교에서 제공하는 서류 목록
-        const schoolProvidedDocTypes = ['재학증명서', '등록금납입증명서', 'GKS 증명서'];
-        
-        // 학교 제공 서류를 제외한 미제출 서류
-        const notSubmittedDocs = record.documents.filter(doc => 
-          doc.status === '검토대기중' && !schoolProvidedDocTypes.includes(doc.type)
-        );
-        
-        if (notSubmittedDocs.length === 0) return <Text type="secondary">-</Text>;
-        
-        const menu = (
-          <Menu>
-            {notSubmittedDocs.map((doc, idx) => (
-              <Menu.Item key={idx}>{doc.type}</Menu.Item>
-            ))}
-          </Menu>
-        );
-
-        return (
-          <Dropdown overlay={menu} trigger={['click']}>
-            <Button
-              size="small"
-              style={{
-                borderRadius: '9999px',
-                padding: '2px 10px',
-                fontSize: '12px',
-                fontWeight: 600,
-                backgroundColor: '#38bdf8',
-                color: '#ffffff',
-                border: 'none',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-                cursor: 'pointer',
-                height: '24px'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#0ea5e9';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = '#38bdf8';
-              }}
-            >
-              {notSubmittedDocs.length}
-              <DownOutlined style={{ fontSize: '10px' }} />
-            </Button>
-          </Dropdown>
-        );
-      }
-    },
-    {
-      title: '학교 서류',
-      key: 'schoolDocuments',
-      width: 100,
-      align: 'center' as const,
-      render: (_: any, record: User) => {
-        // 학교에서 제공하는 서류 목록
-        const schoolProvidedDocTypes = ['재학증명서', '등록금납입증명서', 'GKS 증명서'];
-        
-        // 학교 제공 서류 중 미업로드 또는 검토 중인 서류
-        const schoolDocs = record.documents.filter(doc => 
-          schoolProvidedDocTypes.includes(doc.type) && 
-          (doc.status === '검토대기중' || doc.status === '검토중')
-        );
-        
-        if (schoolDocs.length === 0) return <Text type="secondary">-</Text>;
-        
-        const menu = (
-          <Menu>
-            {schoolDocs.map((doc, idx) => (
-              <Menu.Item key={idx}>
-                {doc.type} 
-                <Tag color={doc.status === '검토중' ? 'processing' : 'default'} style={{ marginLeft: '8px', fontSize: '11px' }}>
-                  {doc.status === '검토중' ? '검토중' : '대기'}
-                </Tag>
-              </Menu.Item>
-            ))}
-          </Menu>
-        );
-
-        return (
-          <Dropdown overlay={menu} trigger={['click']}>
-            <Button
-              size="small"
-              style={{
-                borderRadius: '9999px',
-                padding: '2px 10px',
-                fontSize: '12px',
-                fontWeight: 600,
-                backgroundColor: '#94a3b8',
-                color: '#ffffff',
-                border: 'none',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-                cursor: 'pointer',
-                height: '24px'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#64748b';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = '#94a3b8';
-              }}
-            >
-              {schoolDocs.length}
-              <DownOutlined style={{ fontSize: '10px' }} />
-            </Button>
-          </Dropdown>
-        );
-      }
-    },
-    {
-      title: '검토 필요',
-      key: 'inReview',
-      width: 90,
-      align: 'center' as const,
-      render: (_: any, record: User) => {
-        // 학교에서 제공하는 서류 목록
-        const schoolProvidedDocTypes = ['재학증명서', '등록금납입증명서', 'GKS 증명서'];
-        
-        // 학교 제공 서류를 제외한 검토중 서류
-        const reviewingDocs = record.documents.filter(doc => 
-          doc.status === '검토중' && !schoolProvidedDocTypes.includes(doc.type)
-        );
-        
-        if (reviewingDocs.length === 0) return <Text type="secondary">-</Text>;
-        
-        const menu = (
-          <Menu>
-            {reviewingDocs.map((doc, idx) => (
-              <Menu.Item key={idx}>{doc.type}</Menu.Item>
-            ))}
-          </Menu>
-        );
-
-        return (
-          <Dropdown overlay={menu} trigger={['click']}>
-            <Button
-              size="small"
-              style={{
-                borderRadius: '9999px',
-                padding: '2px 10px',
-                fontSize: '12px',
-                fontWeight: 600,
-                backgroundColor: '#fbbf24',
-                color: '#ffffff',
-                border: 'none',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-                cursor: 'pointer',
-                height: '24px'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#f59e0b';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = '#fbbf24';
-              }}
-            >
-              {reviewingDocs.length}
-              <DownOutlined style={{ fontSize: '10px' }} />
-            </Button>
-          </Dropdown>
-        );
-      }
-    },
-    {
-      title: '승인',
-      key: 'approved',
-      width: 90,
-      align: 'center' as const,
-      render: (_: any, record: User) => {
-        const approvedDocs = record.documents.filter(doc => doc.status === '승인');
-        if (approvedDocs.length === 0) return <Text type="secondary">-</Text>;
-        
-        const menu = (
-          <Menu>
-            {approvedDocs.map((doc, idx) => (
-              <Menu.Item key={idx}>{doc.type}</Menu.Item>
-            ))}
-          </Menu>
-        );
-
-        return (
-          <Dropdown overlay={menu} trigger={['click']}>
-            <Button
-              size="small"
-              style={{
-                borderRadius: '9999px',
-                padding: '2px 10px',
-                fontSize: '12px',
-                fontWeight: 600,
-                backgroundColor: '#10b981',
-                color: '#ffffff',
-                border: 'none',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-                cursor: 'pointer',
-                height: '24px'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#059669';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = '#10b981';
-              }}
-            >
-              {approvedDocs.length}
-              <DownOutlined style={{ fontSize: '10px' }} />
-            </Button>
-          </Dropdown>
-        );
-      }
-    },
-    {
       title: '차수',
       dataIndex: 'round',
       key: 'round',
@@ -733,20 +510,12 @@ const UserListPage: React.FC = () => {
       title: '연번',
       dataIndex: 'immigrationNumber',
       key: 'immigrationNumber',
-      width: 100,
-      align: 'center' as const,
+      width: 200,
       render: (number: string) => {
         if (!number) return <Text type="secondary">-</Text>;
         
-        // 마지막 숫자 부분만 추출 (예: 2511_서울대학교_D-2_학위_0001 → 1)
-        const parts = number.split('_');
-        const lastPart = parts[parts.length - 1];
-        const serialNumber = parseInt(lastPart, 10);
-        
         return (
-          <Tooltip title={number}>
-            <Text strong style={{ fontSize: '14px' }}>{serialNumber}</Text>
-          </Tooltip>
+          <Text style={{ fontSize: '12px', fontFamily: 'monospace' }}>{number}</Text>
         );
       },
     },
@@ -755,19 +524,13 @@ const UserListPage: React.FC = () => {
       dataIndex: 'paymentStatus',
       key: 'paymentStatus',
       width: 100,
-      render: (status: string) => {
-        let color = '#8c8c8c';
-        let text = '';
-        if (status === 'paid') {
-          color = '#52c41a'; // 초록
-          text = '결제완료';
-        } else if (status === 'unpaid') {
-          color = '#ff4d4f'; // 빨강
-          text = '미결제';
-        }
-        
-        return <Text style={{ color, fontWeight: 500 }}>{text}</Text>;
-      },
+      align: 'center' as const,
+      render: (status: string) => 
+        status === 'paid' ? (
+          <CheckCircleOutlined style={{ fontSize: '18px', color: '#52c41a' }} />
+        ) : (
+          <CloseCircleOutlined style={{ fontSize: '18px', color: '#d9d9d9' }} />
+        )
     },
     {
       title: '관납료',
@@ -784,32 +547,24 @@ const UserListPage: React.FC = () => {
     {
       title: '비고',
       key: 'remarks',
-      width: 200,
+      width: 100,
+      align: 'center' as const,
       render: (_: any, record: User) => {
         if (!record.remarks) {
           return <Text type="secondary">-</Text>;
         }
         
-        const preview = record.remarks.length > 30 
-          ? record.remarks.substring(0, 30) + '...' 
-          : record.remarks;
-        
         return (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Text ellipsis style={{ flex: 1, maxWidth: '150px' }}>
-              {preview}
-            </Text>
-            <Button 
-              type="link" 
-              size="small"
-              onClick={() => {
-                setSelectedUserForRemarks(record);
-                setRemarksModalVisible(true);
-              }}
-            >
-              전체보기
-            </Button>
-          </div>
+          <Button 
+            type="link" 
+            size="small"
+            onClick={() => {
+              setSelectedUserForRemarks(record);
+              setRemarksModalVisible(true);
+            }}
+          >
+            보기
+          </Button>
         );
       }
     },
