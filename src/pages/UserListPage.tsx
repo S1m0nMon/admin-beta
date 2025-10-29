@@ -660,37 +660,22 @@ const UserListPage: React.FC = () => {
       if (user.round === '1') roundText = '1차';
       else if (user.round === '2') roundText = '2차';
       
-      // 출입국 연번 숫자만 추출
-      let immigrationSerial = '-';
-      if (user.immigrationNumber) {
-        const parts = user.immigrationNumber.split('_');
-        const lastPart = parts[parts.length - 1];
-        immigrationSerial = String(parseInt(lastPart, 10));
-      }
-      
       return {
         'Application ID': user.id,
-        '학번': user.studentId,
         '이름': user.name,
-        '생년월일': user.birthDate,
         '이메일': user.email,
-        '전화번호': user.phone,
+        '학번': user.studentId,
         '국적': user.nationality,
-        '대학교': user.university,
-        '학위구분': user.degreeType,
         '진행상황': user.progressStatus,
         '차수': roundText,
+        '대학교': user.university,
+        '학위구분': user.degreeType,
+        '출입국 연번': user.immigrationNumber || '-',
         '결제여부': user.paymentStatus === 'paid' ? '결제완료' : '미결제',
-        '결제일': user.paymentDate || '-',
-        '외국인등록번호': user.foreignerRegistrationNumber || '-',
-        '출입국 연번': immigrationSerial,
-        '출입국 연번 (전체)': user.immigrationNumber || '-',
-        '여권번호': user.passportInfo?.passportNumber || '-',
-        '관납료 영수번호': user.receiptNumber || '-',
         '관납료 일련번호': user.serialNumber || '-',
-        '관납료 납부일': user.feePaymentDate || '-',
-        '비고': user.remarks || '',
-        '가입일': user.createdAt,
+        '관납료 영수번호': user.receiptNumber || '-',
+        '여권번호': user.passportInfo?.passportNumber || '-',
+        '생년월일': user.birthDate,
       };
     });
 
@@ -700,27 +685,20 @@ const UserListPage: React.FC = () => {
     // 컬럼 너비 설정
     worksheet['!cols'] = [
       { wch: 15 },  // Application ID
-      { wch: 10 },  // 학번
       { wch: 12 },  // 이름
-      { wch: 12 },  // 생년월일
       { wch: 25 },  // 이메일
-      { wch: 15 },  // 전화번호
+      { wch: 10 },  // 학번
       { wch: 10 },  // 국적
-      { wch: 12 },  // 대학교
-      { wch: 12 },  // 학위구분
       { wch: 18 },  // 진행상황
       { wch: 6 },   // 차수
+      { wch: 12 },  // 대학교
+      { wch: 12 },  // 학위구분
+      { wch: 35 },  // 출입국 연번
       { wch: 10 },  // 결제여부
-      { wch: 12 },  // 결제일
-      { wch: 18 },  // 외국인등록번호
-      { wch: 8 },   // 출입국 연번 (숫자)
-      { wch: 35 },  // 출입국 연번 (전체)
-      { wch: 15 },  // 여권번호
-      { wch: 18 },  // 관납료 영수번호
       { wch: 18 },  // 관납료 일련번호
-      { wch: 12 },  // 관납료 납부일
-      { wch: 40 },  // 비고
-      { wch: 12 },  // 가입일
+      { wch: 18 },  // 관납료 영수번호
+      { wch: 15 },  // 여권번호
+      { wch: 12 },  // 생년월일
     ];
 
     // 워크북 생성
@@ -913,7 +891,7 @@ const UserListPage: React.FC = () => {
             onClick={handleExcelDownload}
             disabled={displayUsers.length === 0}
           >
-            Excel 다운로드 ({displayUsers.length}명)
+            Excel 다운로드 권한 정의가 필요합니다 ({displayUsers.length}명)
           </Button>
         }
       >
@@ -1064,7 +1042,7 @@ const UserListPage: React.FC = () => {
             <Card size="small" style={{ marginTop: '16px', background: '#fff7e6', border: '1px solid #ffd591' }}>
               <Text type="warning">
                 <ExclamationCircleOutlined style={{ marginRight: '8px' }} />
-                위 서류에 대한 보완이 완료되면 진행상황이 자동으로 업데이트됩니다.
+                제출되지 않은 서류도 이 모달에서 보여줘야 할지에 대한 정의가 필요합니다.
               </Text>
             </Card>
           </div>

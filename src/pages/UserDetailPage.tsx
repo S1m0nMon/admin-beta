@@ -396,7 +396,7 @@ const UserDetailPage: React.FC = () => {
                           icon={<EditOutlined />}
                           onClick={handleEditClick}
                         >
-                          편집
+                          편집 (권한 설정이 필요한 기능입니다.)
                         </Button>
                       </div>
                     }
@@ -533,7 +533,7 @@ const UserDetailPage: React.FC = () => {
                   {/* 비고 섹션 */}
                   <Card 
                     size="small" 
-                    title={<Text strong style={{ fontSize: '14px' }}>비고</Text>}
+                    title={<Text strong style={{ fontSize: '14px' }}>비고 (작성할 수 있는 권한의 설정이 필요합니다.)</Text>}
                     style={{ 
                       marginTop: '16px',
                       borderRadius: '8px',
