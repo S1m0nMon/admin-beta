@@ -27,6 +27,8 @@ interface User {
   serialNumber?: string;
   feePaymentDate?: string;
   remarks?: string;
+  address?: string;
+  gender?: string;
   passportInfo?: {
     passportNumber: string;
     passportExpiry: string;
@@ -61,6 +63,22 @@ const UserDetailPage: React.FC = () => {
   const [immigrationNumberSerial, setImmigrationNumberSerial] = useState<string>('');
   const [remarks, setRemarks] = useState<string>('');
   const [isSavingRemarks, setIsSavingRemarks] = useState<boolean>(false);
+  const [previewImageVisible, setPreviewImageVisible] = useState<boolean>(false);
+  const [previewImageUrl, setPreviewImageUrl] = useState<string>('');
+  const [additionalRequestForm] = Form.useForm();
+  const [additionalRequests, setAdditionalRequests] = useState<{ type: string }[]>([]);
+
+  // 모달이 열릴 때 배경 스크롤 방지
+  useEffect(() => {
+    if (isEditModalVisible || previewImageVisible) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
+  }, [isEditModalVisible, previewImageVisible]);
 
   useEffect(() => {
     setLoading(true);
@@ -149,10 +167,12 @@ const UserDetailPage: React.FC = () => {
                 serialNumber: foundUser.serialNumber || undefined,
                 feePaymentDate: foundUser.feePaymentDate || undefined,
                 remarks: foundUser.remarks || undefined,
+                address: foundUser.address || undefined,
+                gender: foundUser.gender || undefined,
                 passportInfo: foundUser.passportNumber ? {
                   passportNumber: foundUser.passportNumber,
-                  passportExpiry: '',
-                  passportIssueDate: ''
+                  passportExpiry: foundUser.passportExpiry || '',
+                  passportIssueDate: foundUser.passportIssueDate || ''
                 } : undefined,
                 documents: [...allDocs, ...supplementDocs],
                 serviceHistory: [
@@ -181,12 +201,19 @@ const UserDetailPage: React.FC = () => {
                 phone: userData.phone,
                 email: userData.email,
                 birthDate: userData.birthDate,
+                gender: userData.gender || '',
                 foreignerRegistrationNumber: userData.foreignerRegistrationNumber,
                 passportNumber: userData.passportInfo?.passportNumber,
+                passportExpiry: userData.passportInfo?.passportExpiry,
+                passportIssueDate: userData.passportInfo?.passportIssueDate,
+                address: userData.address,
                 university: userData.university,
                 studentId: userData.studentId,
                 degreeType: userData.degreeType,
                 immigrationNumberSerial: serial,
+                feePaymentDate: userData.feePaymentDate,
+                serialNumber: userData.serialNumber,
+                receiptNumber: userData.receiptNumber,
               });
             }
             setLoading(false);
@@ -224,11 +251,16 @@ const UserDetailPage: React.FC = () => {
           ...user,
           ...values,
           immigrationNumber: newImmigrationNumber,
+          gender: values.gender || user.gender,
+          address: values.address || user.address,
+          feePaymentDate: values.feePaymentDate || user.feePaymentDate,
+          serialNumber: values.serialNumber || user.serialNumber,
+          receiptNumber: values.receiptNumber || user.receiptNumber,
           passportInfo: {
             ...user.passportInfo,
             passportNumber: values.passportNumber || user.passportInfo?.passportNumber || '',
-            passportExpiry: user.passportInfo?.passportExpiry || '',
-            passportIssueDate: user.passportInfo?.passportIssueDate || ''
+            passportExpiry: values.passportExpiry || user.passportInfo?.passportExpiry || '',
+            passportIssueDate: values.passportIssueDate || user.passportInfo?.passportIssueDate || ''
           }
         };
         setUser(updatedUser);
@@ -358,9 +390,48 @@ const UserDetailPage: React.FC = () => {
   };
 
   return (
-    <div style={{ padding: '24px' }}>
-      {/* 헤더 */}
-      <div style={{ marginBottom: '24px' }}>
+    <>
+      <style>{`
+        .ant-tabs-content-holder {
+          display: flex;
+          flex-direction: column;
+          flex: 1;
+          min-height: 0;
+        }
+        .ant-tabs-tabpane {
+          display: flex;
+          flex-direction: column;
+          flex: 1;
+          min-height: 0;
+        }
+        .user-detail-page-container {
+          height: 100vh;
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+        }
+        .user-detail-header {
+          flex-shrink: 0;
+        }
+        .user-detail-tabs {
+          flex: 1;
+          min-height: 0;
+          display: flex;
+          flex-direction: column;
+        }
+        .user-detail-tabs .ant-tabs-content {
+          flex: 1;
+          min-height: 0;
+          display: flex;
+          flex-direction: column;
+        }
+        .user-detail-tabs .ant-row {
+          height: 100%;
+        }
+      `}</style>
+      <div className="user-detail-page-container" style={{ padding: '24px' }}>
+        {/* 헤더 */}
+      <div className="user-detail-header" style={{ marginBottom: '24px' }}>
         <Button 
           icon={<ArrowLeftOutlined />} 
           onClick={() => navigate('/user-management')}
@@ -369,13 +440,16 @@ const UserDetailPage: React.FC = () => {
           목록으로 돌아가기
         </Button>
         <div>
-          <Title level={2} style={{ marginBottom: '4px' }}>{user.name} 상세 정보</Title>
+          <Title level={3} style={{ marginBottom: '4px' }}>서비스 상세 정보</Title>
           <Text type="secondary">Application ID: {user.id}</Text>
+          <br />
+          <Text type="secondary">email: {user.email}</Text>
         </div>
       </div>
 
       {/* 메인 탭 */}
       <Tabs
+        className="user-detail-tabs"
         type="card"
         defaultActiveKey="application"
         items={[
@@ -383,9 +457,9 @@ const UserDetailPage: React.FC = () => {
             key: 'application',
             label: '신청 정보',
             children: (
-              <Row gutter={[24, 0]}>
+              <Row gutter={[24, 0]} style={{ height: '100%', display: 'flex' }}>
                 {/* 좌측: 기본 신청 정보 */}
-                <Col span={10}>
+                <Col span={10} style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
                   <Card 
                     size="small" 
                     title={
@@ -401,17 +475,19 @@ const UserDetailPage: React.FC = () => {
                         </Button>
                       </div>
                     }
-                    style={{ maxHeight: '500px' }}
+                    style={{ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column' }}
+                    bodyStyle={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column', padding: '16px' }}
                   >
                     <div style={{ 
                       display: 'flex', 
                       flexDirection: 'column', 
-                      gap: '24px',
-                      maxHeight: '450px',
+                      gap: '12px',
+                      flex: 1,
                       overflowY: 'auto',
-                      paddingRight: '8px'
+                      paddingRight: '8px',
+                      minHeight: 0
                     }}>
-                      {/* 개인 정보 */}
+                      {/* 개인정보 */}
                       <div>
                         <Title level={5} style={{ 
                           fontSize: '12px', 
@@ -420,19 +496,21 @@ const UserDetailPage: React.FC = () => {
                           marginBottom: '12px',
                           fontWeight: 600
                         }}>
-                          개인 정보
+                          개인정보
                         </Title>
                         <Row gutter={[8, 0]}>
-                          <InfoRow label="이름" value={user.name} copyable colSpan={2} />
-                          <InfoRow label="이메일" value={user.email} copyable colSpan={2} />
-                          <InfoRow label="전화번호" value={user.phone} copyable />
+                          <InfoRow label="전체 이름" value={user.name} copyable />
                           <InfoRow label="생년월일" value={user.birthDate} copyable />
+                          <InfoRow label="성별" value={user.gender || '-'} />
                           <InfoRow label="여권번호" value={user.passportInfo?.passportNumber || '-'} copyable />
+                          <InfoRow label="여권만료일" value={user.passportInfo?.passportExpiry || '-'} />
+                          <InfoRow label="여권발급일" value={user.passportInfo?.passportIssueDate || '-'} />
                           <InfoRow label="외국인등록번호" value={user.foreignerRegistrationNumber || '-'} />
+                          <InfoRow label="주소" value={user.address || '-'} copyable />
                         </Row>
                       </div>
 
-                      {/* 학교 정보 */}
+                      {/* 신청 당시 정보 */}
                       <div>
                         <Title level={5} style={{ 
                           fontSize: '12px', 
@@ -441,7 +519,7 @@ const UserDetailPage: React.FC = () => {
                           marginBottom: '12px',
                           fontWeight: 600
                         }}>
-                          학교 정보
+                          신청 정보
                         </Title>
                         <Row gutter={[8, 0]}>
                           <InfoRow label="대학교" value={user.university} />
@@ -464,64 +542,20 @@ const UserDetailPage: React.FC = () => {
                               </div>
                             </div>
                           </Col>
-                          <Col span={12}>
-                            <div style={{ padding: '8px 4px' }} className="info-row">
-                              <div>
-                                <Text type="secondary" style={{ fontSize: '12px', fontWeight: 500, textTransform: 'uppercase' }}>
-                                  진행상태
-                                </Text>
-                                <div>
-                                  <Tag color={
-                                    user.progressStatus === '서류 검토 중' ? 'processing' :
-                                    user.progressStatus === '보완 요청 중' ? 'error' :
-                                    user.progressStatus === '서류 준비 완료' ? 'success' :
-                                    user.progressStatus === '보완 서류 요청' ? 'error' :
-                                    user.progressStatus === '출입국 제출 대기' ? 'warning' :
-                                    user.progressStatus === '출입국 접수 완료' ? 'success' :
-                                    user.progressStatus === '지문등록 안내' ? 'processing' :
-                                    user.progressStatus === '외국인등록증 발급 대기' ? 'warning' :
-                                    user.progressStatus === '외국인등록증 발급' ? 'success' :
-                                    user.progressStatus === '외국인등록증 배포' ? 'processing' :
-                                    user.progressStatus === '절차 모두 완료' ? 'success' : 'default'
-                                  }>
-                                    {user.progressStatus}
-                                  </Tag>
-                                </div>
-                              </div>
-                            </div>
-                          </Col>
+                          <InfoRow label="출입국연번" value={user.immigrationNumber || '-'} copyable />
+                          {user.feePaymentDate && (
+                            <InfoRow label="관납료 납입일" value={user.feePaymentDate} />
+                          )}
+                          {user.serialNumber && (
+                            <InfoRow label="관납료 일련번호" value={user.serialNumber} copyable />
+                          )}
+                          {user.receiptNumber && (
+                            <InfoRow label="관납료 영수번호" value={user.receiptNumber} copyable />
+                          )}
+
                         </Row>
                       </div>
-
-                      {/* 출입국 정보 */}
-                      {(user.immigrationNumber || user.receiptNumber) && (
-                        <div>
-                          <Title level={5} style={{ 
-                            fontSize: '12px', 
-                            color: '#8c8c8c', 
-                            textTransform: 'uppercase', 
-                            marginBottom: '12px',
-                            fontWeight: 600
-                          }}>
-                            출입국 정보
-                          </Title>
-                          <Row gutter={[8, 0]}>
-                            {user.immigrationNumber && (
-                              <InfoRow label="출입국 연번" value={user.immigrationNumber} copyable colSpan={2} />
-                            )}
-                            {user.receiptNumber && (
-                              <>
-                                <InfoRow label="관납료 영수번호" value={user.receiptNumber} copyable />
-                                <InfoRow label="관납료 일련번호" value={user.serialNumber || '-'} copyable />
-                              </>
-                            )}
-                            {user.feePaymentDate && (
-                              <InfoRow label="관납료 납부일" value={user.feePaymentDate} colSpan={user.immigrationNumber ? 1 : 2} />
-                            )}
-                          </Row>
-                        </div>
-                      )}
-                    </div>
+                      </div>
 
                     {/* CSS for hover effect */}
                     <style>{`
@@ -538,16 +572,19 @@ const UserDetailPage: React.FC = () => {
                     style={{ 
                       marginTop: '16px',
                       borderRadius: '8px',
-                      height: '240px',
+                      flex: '0 0 auto',
                       display: 'flex',
-                      flexDirection: 'column'
+                      flexDirection: 'column',
+                      minHeight: '200px'
                     }}
                     bodyStyle={{ 
                       flex: 1,
                       display: 'flex',
                       flexDirection: 'column',
                       gap: '12px',
-                      padding: '16px'
+                      padding: '16px',
+                      overflow: 'hidden',
+                      minHeight: 0
                     }}
                   >
                     <Input.TextArea
@@ -559,7 +596,8 @@ const UserDetailPage: React.FC = () => {
                       style={{
                         flex: 1,
                         resize: 'none',
-                        fontSize: '14px'
+                        fontSize: '14px',
+                        minHeight: '120px'
                       }}
                     />
                     <Button 
@@ -567,6 +605,9 @@ const UserDetailPage: React.FC = () => {
                       onClick={handleRemarksSave}
                       loading={isSavingRemarks}
                       block
+                      style={{
+                        flexShrink: 0
+                      }}
                     >
                       저장
                     </Button>
@@ -574,7 +615,8 @@ const UserDetailPage: React.FC = () => {
                 </Col>
 
                 {/* 우측: 제출 서류 현황 */}
-                <Col span={14}>
+
+                <Col span={14} style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
                   <Card 
                     size="small" 
                     title={
@@ -584,7 +626,8 @@ const UserDetailPage: React.FC = () => {
                         <Badge count={user.documents.length} style={{ backgroundColor: '#52c41a' }} />
                       </div>
                     }
-                    style={{ height: '100%' }}
+                    style={{ height: '100%', display: 'flex', flexDirection: 'column' }}
+                    bodyStyle={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column', padding: '16px' }}
                     extra={
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <Text type="secondary" style={{ fontSize: '12px' }}>서류 타입:</Text>
@@ -606,6 +649,7 @@ const UserDetailPage: React.FC = () => {
                       type="card"
                       activeKey={selectedDocumentStatus}
                       onChange={setSelectedDocumentStatus}
+                      style={{ display: 'flex', flexDirection: 'column', height: '100%' }}
                       items={[
                         {
                           key: '전체',
@@ -617,7 +661,7 @@ const UserDetailPage: React.FC = () => {
                           ),
                           children: (
                             <div style={{ 
-                              maxHeight: '500px', 
+                              height: '100%', 
                               overflowY: 'auto',
                               display: 'flex',
                               flexDirection: 'column',
@@ -724,7 +768,12 @@ const UserDetailPage: React.FC = () => {
                                                 objectFit: 'contain',
                                                 cursor: 'pointer'
                                               }}
-                                              onClick={() => message.info('서류 확대 보기')}
+                                              onClick={() => {
+                                                if (doc.documentImage) {
+                                                  setPreviewImageUrl(doc.documentImage);
+                                                  setPreviewImageVisible(true);
+                                                }
+                                              }}
                                             />
                                             <div style={{
                                               position: 'absolute',
@@ -760,7 +809,10 @@ const UserDetailPage: React.FC = () => {
                                                     boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
                                                     border: '1px solid #d9d9d9'
                                                   }}
-                                                  onClick={() => message.info('서류 확대 보기')}
+                                                  onClick={() => {
+                                                    setPreviewImageUrl(doc.documentImage!);
+                                                    setPreviewImageVisible(true);
+                                                  }}
                                                 />
                                               </Tooltip>
                                             </div>
@@ -814,21 +866,6 @@ const UserDetailPage: React.FC = () => {
                                     </div>
                                   )}
 
-                                  {/* 서류 정보 */}
-                                  {doc.submittedDate && (
-                                    <div style={{ 
-                                      display: 'flex', 
-                                      flexDirection: 'column', 
-                                      gap: '4px',
-                                      fontSize: '12px',
-                                      color: '#8c8c8c',
-                                      marginBottom: '16px'
-                                    }}>
-                                      <div>제출일: {doc.submittedDate}</div>
-                                      {doc.reviewedDate && <div>검토일: {doc.reviewedDate}</div>}
-                                      {doc.reviewer && <div>검토자: {doc.reviewer}</div>}
-                                    </div>
-                                  )}
 
                                   {/* 파일 업로드 영역 (모든 서류에 표시) */}
                                   <div>
@@ -875,7 +912,7 @@ const UserDetailPage: React.FC = () => {
                           ),
                           children: (
                             <div style={{ 
-                              maxHeight: '500px', 
+                              height: '100%', 
                               overflowY: 'auto',
                               display: 'flex',
                               flexDirection: 'column',
@@ -926,13 +963,7 @@ const UserDetailPage: React.FC = () => {
                                     </div>
                                   )}
                                   
-                                  {doc.submittedDate && (
-                                    <div style={{ fontSize: '12px', color: '#8c8c8c' }}>
-                                      <div>제출일: {doc.submittedDate}</div>
-                                      {doc.reviewedDate && <div>검토일: {doc.reviewedDate}</div>}
-                                      {doc.reviewer && <div>검토자: {doc.reviewer}</div>}
-                                    </div>
-                                  )}
+
                                 </div>
                               ))}
                               {getFilteredDocuments().filter(doc => doc.status === '승인').length === 0 && (
@@ -951,7 +982,7 @@ const UserDetailPage: React.FC = () => {
                           ),
                           children: (
                             <div style={{ 
-                              maxHeight: '500px', 
+                              height: '100%', 
                               overflowY: 'auto',
                               display: 'flex',
                               flexDirection: 'column',
@@ -1012,12 +1043,6 @@ const UserDetailPage: React.FC = () => {
                                     </div>
                                   )}
                                   
-                                  {doc.submittedDate && (
-                                    <div style={{ fontSize: '12px', color: '#8c8c8c' }}>
-                                      <div>제출일: {doc.submittedDate}</div>
-                                      {doc.reviewer && <div>검토자: {doc.reviewer}</div>}
-                                    </div>
-                                  )}
                                 </div>
                               ))}
                               {getFilteredDocuments().filter(doc => doc.status === '제출됨').length === 0 && (
@@ -1036,7 +1061,7 @@ const UserDetailPage: React.FC = () => {
                           ),
                           children: (
                             <div style={{ 
-                              maxHeight: '500px', 
+                              height: '100%', 
                               overflowY: 'auto',
                               display: 'flex',
                               flexDirection: 'column',
@@ -1101,13 +1126,6 @@ const UserDetailPage: React.FC = () => {
                                     </div>
                                   )}
                                   
-                                  {doc.submittedDate && (
-                                    <div style={{ fontSize: '12px', color: '#8c8c8c' }}>
-                                      <div>제출일: {doc.submittedDate}</div>
-                                      {doc.reviewedDate && <div>검토일: {doc.reviewedDate}</div>}
-                                      {doc.reviewer && <div>검토자: {doc.reviewer}</div>}
-                                    </div>
-                                  )}
                                 </div>
                               ))}
                               {getFilteredDocuments().filter(doc => doc.status === '보완요청').length === 0 && (
@@ -1126,13 +1144,18 @@ const UserDetailPage: React.FC = () => {
                           ),
                           children: (
                             <div style={{ 
-                              maxHeight: '500px', 
+                              height: '100%', 
                               overflowY: 'auto',
                               display: 'flex',
                               flexDirection: 'column',
                               gap: '16px'
                             }}>
-                              {getFilteredDocuments().filter(doc => doc.status === '제출대기').map((doc, index) => (
+                              {getFilteredDocuments().filter(doc => doc.status === '제출대기').map((doc, index) => {
+                                // 학교 제공 서류 목록
+                                const schoolProvidedDocs = ['재학증명서', '등록금납입증명서', 'GKS 증명서'];
+                                const isSchoolProvided = schoolProvidedDocs.includes(doc.type);
+                                
+                                return (
                                 <div 
                                   key={index}
                                   style={{ 
@@ -1149,7 +1172,9 @@ const UserDetailPage: React.FC = () => {
                                       <div><Text type="secondary" style={{ fontSize: '12px' }}>문서 ID: {40880 + index}</Text></div>
                                       {/* 검토자 배정 상태 태그 - 제출대기는 아직 제출되지 않았으므로 표시하지 않음 */}
                                     </div>
-                                    <Tag color="default">제출대기</Tag>
+                                    <Tag color={isSchoolProvided ? 'orange' : 'default'}>
+                                      {isSchoolProvided ? '업로드 대기' : '제출대기'}
+                                    </Tag>
                                   </div>
                                   
                                   <div style={{ 
@@ -1176,10 +1201,127 @@ const UserDetailPage: React.FC = () => {
                                     지원 형식: PDF, PNG, JPG, JPEG, GIF
                                   </Text>
                                 </div>
-                              </div>
-                              ))}
+                                </div>
+                              )})}
                               {getFilteredDocuments().filter(doc => doc.status === '제출대기').length === 0 && (
                                 <Empty description="제출대기 중인 서류가 없습니다" />
+                              )}
+                            </div>
+                          ),
+                        },
+                        {
+                          key: '추가요청',
+                          label: (
+                            <span>
+                              추가 요청
+                              <Badge count={additionalRequests.length} style={{ marginLeft: '8px', backgroundColor: '#fa8c16' }} />
+                            </span>
+                          ),
+                          children: (
+                            <div style={{ 
+                              height: '100%', 
+                              overflowY: 'auto',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '16px'
+                            }}>
+                              {/* 추가 요청 폼 */}
+                              <Card 
+                                size="small"
+                                title={<Text strong style={{ fontSize: '14px' }}>서류 추가 요청</Text>}
+                                style={{ marginBottom: '16px' }}
+                              >
+                                <Form
+                                  form={additionalRequestForm}
+                                  layout="vertical"
+                                  onFinish={(values) => {
+                                    if (!user) return;
+                                    
+                                    // 이미 같은 서류가 있는지 확인
+                                    const existingDoc = user.documents.find(doc => doc.type === values.type);
+                                    if (existingDoc) {
+                                      message.warning('이미 해당 서류가 존재합니다.');
+                                      return;
+                                    }
+                                    
+                                    // documents 배열에 '제출대기' 상태로 추가
+                                    const newDocument = {
+                                      type: values.type,
+                                      status: '제출대기' as const
+                                    };
+                                    
+                                    setUser({
+                                      ...user,
+                                      documents: [...user.documents, newDocument]
+                                    });
+                                    
+                                    // additionalRequests에도 추가 (목록 표시용)
+                                    setAdditionalRequests([...additionalRequests, { type: values.type }]);
+                                    additionalRequestForm.resetFields();
+                                    message.success('서류 추가 요청이 생성되었습니다.');
+                                  }}
+                                >
+                                  <Form.Item
+                                    name="type"
+                                    label="서류 종류"
+                                    rules={[{ required: true, message: '서류 종류를 선택해주세요' }]}
+                                  >
+                                    <Select placeholder="서류를 선택하세요" size="large">
+                                      <Option value="GKS 장학증명서">GKS 장학증명서</Option>
+                                      <Option value="예치확인서">예치확인서</Option>
+                                    </Select>
+                                  </Form.Item>
+                                  <Form.Item>
+                                    <Button type="primary" htmlType="submit" block>
+                                      요청 추가
+                                    </Button>
+                                  </Form.Item>
+                                </Form>
+                              </Card>
+
+                              {/* 추가 요청 목록 */}
+                              {additionalRequests.length > 0 ? (
+                                additionalRequests.map((request, index) => (
+                                  <div
+                                    key={index}
+                                    style={{
+                                      border: '1px solid #ffd591',
+                                      borderRadius: '8px',
+                                      padding: '16px',
+                                      background: '#fff7e6'
+                                    }}
+                                  >
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
+                                      <ExclamationCircleOutlined style={{ color: '#fa8c16', fontSize: '16px' }} />
+                                      <div style={{ flex: 1 }}>
+                                        <div><Text strong style={{ color: '#fa8c16' }}>{request.type}</Text></div>
+                                      </div>
+                                      <Button
+                                        type="text"
+                                        danger
+                                        size="small"
+                                        onClick={() => {
+                                          if (!user) return;
+                                          
+                                          // documents 배열에서도 제거
+                                          const updatedDocuments = user.documents.filter(doc => doc.type !== request.type);
+                                          setUser({
+                                            ...user,
+                                            documents: updatedDocuments
+                                          });
+                                          
+                                          // additionalRequests에서도 제거
+                                          setAdditionalRequests(additionalRequests.filter((_, i) => i !== index));
+                                          message.success('요청이 삭제되었습니다.');
+                                        }}
+                                      >
+                                        삭제
+                                      </Button>
+                                    </div>
+                                  </div>
+                                ))
+                              ) : (
+                                <Empty description="추가 요청된 서류가 없습니다" />
                               )}
                             </div>
                           ),
@@ -1189,55 +1331,6 @@ const UserDetailPage: React.FC = () => {
                   </Card>
                 </Col>
               </Row>
-            ),
-          },
-          {
-            key: 'service',
-            label: '서비스 내역',
-            children: (
-              <Card size="small">
-                {user.serviceHistory && user.serviceHistory.length > 0 ? (
-                  <Table
-                    dataSource={user.serviceHistory}
-                    pagination={false}
-                    rowKey={(record, index) => `${record.serviceName}-${index}`}
-                    columns={[
-                      {
-                        title: '서비스명',
-                        dataIndex: 'serviceName',
-                        key: 'serviceName',
-                        width: 200,
-                        render: (text: string) => <Text strong>{text}</Text>
-                      },
-                      {
-                        title: '신청일',
-                        dataIndex: 'requestDate',
-                        key: 'requestDate',
-                        width: 120,
-                      },
-                      {
-                        title: '진행 상황',
-                        dataIndex: 'progress',
-                        key: 'progress',
-                        width: 150,
-                      },
-                      {
-                        title: '상태',
-                        dataIndex: 'status',
-                        key: 'status',
-                        width: 100,
-                        render: (status: string) => (
-                          <Tag color={status === '완료' ? 'green' : status === '진행중' ? 'blue' : 'orange'}>
-                            {status}
-                          </Tag>
-                        ),
-                      },
-                    ]}
-                  />
-                ) : (
-                  <Empty description="서비스 신청 내역이 없습니다" />
-                )}
-              </Card>
             ),
           },
           {
@@ -1268,13 +1361,16 @@ const UserDetailPage: React.FC = () => {
                     </div>
                   </div>
                 }
+                style={{ height: '100%', display: 'flex', flexDirection: 'column' }}
+                bodyStyle={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column', padding: '16px' }}
               >
                 <div style={{ 
-                  maxHeight: '600px', 
+                  height: '100%',
                   overflowY: 'auto',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: '24px'
+                  gap: '24px',
+                  minHeight: 0
                 }}>
                   {(selectedDocumentType === '전체' 
                     ? user.documents 
@@ -1542,33 +1638,99 @@ const UserDetailPage: React.FC = () => {
         okText="저장"
         cancelText="취소"
         width={600}
+        bodyStyle={{
+          maxHeight: '70vh',
+          overflowY: 'auto',
+          paddingRight: '8px'
+        }}
       >
         <Form
           form={form}
           layout="vertical"
         >
-          <Divider orientation="left">기본 정보</Divider>
+          <Divider orientation="left">개인정보</Divider>
           <Row gutter={[16, 0]}>
             <Col span={12}>
               <Form.Item
                 name="name"
-                label="이름"
+                label="전체 이름"
                 rules={[{ required: true, message: '이름을 입력해주세요' }]}
               >
-                <Input placeholder="이름" />
+                <Input placeholder="전체 이름" />
               </Form.Item>
             </Col>
             <Col span={12}>
               <Form.Item
-                name="phone"
-                label="전화번호"
-                rules={[{ required: true, message: '전화번호를 입력해주세요' }]}
+                name="birthDate"
+                label="생년월일"
+                rules={[{ required: true, message: '생년월일을 입력해주세요' }]}
               >
-                <Input placeholder="전화번호" />
+                <Input placeholder="YYYY-MM-DD" />
               </Form.Item>
             </Col>
           </Row>
           
+          <Row gutter={[16, 0]}>
+            <Col span={12}>
+              <Form.Item
+                name="gender"
+                label="성별"
+              >
+                <Select placeholder="성별 선택">
+                  <Option value="남">남</Option>
+                  <Option value="여">여</Option>
+                </Select>
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="foreignerRegistrationNumber"
+                label="외국인등록번호"
+              >
+                <Input placeholder="외국인등록번호" />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={[16, 0]}>
+            <Col span={12}>
+              <Form.Item
+                name="passportNumber"
+                label="여권번호"
+              >
+                <Input placeholder="여권번호" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="passportExpiry"
+                label="여권만료일"
+              >
+                <Input placeholder="YYYY-MM-DD" />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={[16, 0]}>
+            <Col span={12}>
+              <Form.Item
+                name="passportIssueDate"
+                label="여권발급일"
+              >
+                <Input placeholder="YYYY-MM-DD" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="address"
+                label="주소"
+              >
+                <Input placeholder="주소" />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Divider orientation="left">연락처 정보</Divider>
           <Row gutter={[16, 0]}>
             <Col span={12}>
               <Form.Item
@@ -1584,35 +1746,16 @@ const UserDetailPage: React.FC = () => {
             </Col>
             <Col span={12}>
               <Form.Item
-                name="birthDate"
-                label="생년월일"
-                rules={[{ required: true, message: '생년월일을 입력해주세요' }]}
+                name="phone"
+                label="전화번호"
+                rules={[{ required: true, message: '전화번호를 입력해주세요' }]}
               >
-                <Input placeholder="YYYY-MM-DD" />
+                <Input placeholder="전화번호" />
               </Form.Item>
             </Col>
           </Row>
 
-          <Row gutter={[16, 0]}>
-            <Col span={12}>
-              <Form.Item
-                name="foreignerRegistrationNumber"
-                label="외국인등록번호"
-              >
-                <Input placeholder="외국인등록번호" />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item
-                name="passportNumber"
-                label="여권번호"
-              >
-                <Input placeholder="여권번호" />
-              </Form.Item>
-            </Col>
-          </Row>
-
-          <Divider orientation="left">학적 정보</Divider>
+          <Divider orientation="left">신청 정보</Divider>
           <Row gutter={[16, 0]}>
             <Col span={12}>
               <Form.Item
@@ -1653,7 +1796,7 @@ const UserDetailPage: React.FC = () => {
             <Col span={12}>
               <Form.Item
                 name="immigrationNumberSerial"
-                label="출입국 연번 (숫자만)"
+                label="출입국연번 (숫자만)"
                 extra={
                   user && (
                     <Text type="secondary" style={{ fontSize: '11px' }}>
@@ -1680,11 +1823,62 @@ const UserDetailPage: React.FC = () => {
                 />
               </Form.Item>
             </Col>
+            <Col span={12}>
+              <Form.Item
+                name="feePaymentDate"
+                label="관납료 납입일"
+              >
+                <Input placeholder="YYYY-MM-DD" />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={[16, 0]}>
+            <Col span={12}>
+              <Form.Item
+                name="serialNumber"
+                label="관납료 일련번호"
+              >
+                <Input placeholder="관납료 일련번호" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="receiptNumber"
+                label="관납료 영수번호"
+              >
+                <Input placeholder="관납료 영수번호" />
+              </Form.Item>
+            </Col>
           </Row>
 
         </Form>
       </Modal>
-    </div>
+
+      {/* 서류 이미지 확대 보기 모달 */}
+      <Modal
+        open={previewImageVisible}
+        onCancel={() => setPreviewImageVisible(false)}
+        footer={null}
+        width={900}
+        centered
+        bodyStyle={{ padding: 0, textAlign: 'center', background: '#000' }}
+      >
+        {previewImageUrl && (
+          <img 
+            src={previewImageUrl} 
+            alt="서류 확대 보기"
+            style={{ 
+              maxWidth: '100%', 
+              maxHeight: '80vh',
+              display: 'block',
+              margin: '0 auto'
+            }}
+          />
+        )}
+      </Modal>
+      </div>
+    </>
   );
 };
 

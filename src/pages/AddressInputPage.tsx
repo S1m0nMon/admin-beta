@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Input, Button, Row, Col, Typography, Form, Table, Space, Tag, message, Carousel, Spin } from 'antd';
+import { Card, Input, Button, Row, Col, Typography, Form, Table, Space, Tag, message, Spin } from 'antd';
 import { SearchOutlined, EditOutlined, HomeOutlined } from '@ant-design/icons';
 import Papa from 'papaparse';
 
@@ -17,6 +17,7 @@ interface User {
   visaStatus: 'success' | 'failed' | 'pending';
   addressReviewed: boolean;
   residenceDocumentSubmitted: boolean;
+  residenceDocumentApproved: boolean;
   residenceDocuments: string[];
 }
 
@@ -36,6 +37,40 @@ const AddressInputPage: React.FC = () => {
           header: true,
           skipEmptyLines: true,
           complete: (results) => {
+            // 샘플 이미지 URL - 실제 서류 이미지 시뮬레이션
+            const sampleDocuments: { [key: string]: string[] } = {
+              '202501': [
+                'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=800&h=1000&fit=crop',
+                'https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=800&h=1000&fit=crop',
+              ],
+              '202503': [
+                'https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=800&h=1000&fit=crop',
+              ],
+              '202504': [
+                'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=800&h=1000&fit=crop',
+                'https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=800&h=1000&fit=crop',
+                'https://images.unsplash.com/photo-1576086213369-75a639d0b902?w=800&h=1000&fit=crop',
+              ],
+              '202505': [
+                'https://images.unsplash.com/photo-1576086213369-75a639d0b902?w=800&h=1000&fit=crop',
+                'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=800&h=1000&fit=crop',
+              ],
+              '202506': [
+                'https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=800&h=1000&fit=crop',
+                'https://images.unsplash.com/photo-1576086213369-75a639d0b902?w=800&h=1000&fit=crop',
+                'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=800&h=1000&fit=crop',
+                'https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=800&h=1000&fit=crop',
+              ],
+              '202508': [
+                'https://images.unsplash.com/photo-1576086213369-75a639d0b902?w=800&h=1000&fit=crop',
+              ],
+              '202509': [
+                'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=800&h=1000&fit=crop',
+                'https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=800&h=1000&fit=crop',
+                'https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=800&h=1000&fit=crop',
+              ],
+            };
+
             const parsedUsers = (results.data as any[]).map(row => ({
               id: row.id,
               studentId: row.studentId,
@@ -47,10 +82,11 @@ const AddressInputPage: React.FC = () => {
               visaStatus: 'pending' as const,
               addressReviewed: false,
               residenceDocumentSubmitted: true,
-              residenceDocuments: []
+              residenceDocumentApproved: row.residenceDocumentApproved === 'true' || row.residenceDocumentApproved === true,
+              residenceDocuments: sampleDocuments[row.id] || []
             }));
             setUsers(parsedUsers);
-            setFilteredUsers(parsedUsers.filter(u => u.residenceDocumentSubmitted && !u.addressReviewed));
+            setFilteredUsers(parsedUsers.filter(u => u.residenceDocumentApproved && !u.addressReviewed));
             setLoading(false);
           },
           error: () => setLoading(false)
@@ -61,6 +97,7 @@ const AddressInputPage: React.FC = () => {
 
   const [filteredUsers, setFilteredUsers] = useState<User[]>([]);
   const [isSearchMode, setIsSearchMode] = useState<boolean>(false);
+  const [searchValue, setSearchValue] = useState<string>('');
 
   const columns = [
     {
@@ -75,11 +112,11 @@ const AddressInputPage: React.FC = () => {
     },
     {
       title: '거주지 서류',
-      dataIndex: 'residenceDocumentSubmitted',
-      key: 'residenceDocumentSubmitted',
-      render: (submitted: boolean) => (
-        <Tag color={submitted ? 'blue' : 'default'}>
-          {submitted ? '제출완료' : '미제출'}
+      dataIndex: 'residenceDocumentApproved',
+      key: 'residenceDocumentApproved',
+      render: (approved: boolean) => (
+        <Tag color={approved ? 'green' : 'default'}>
+          {approved ? '승인' : '미승인'}
         </Tag>
       ),
     },
@@ -103,9 +140,9 @@ const AddressInputPage: React.FC = () => {
             icon={<EditOutlined />}
             size="small"
             onClick={() => handleSelectUser(record)}
-            disabled={!record.residenceDocumentSubmitted || record.addressReviewed}
+            disabled={!record.residenceDocumentApproved || record.addressReviewed}
           >
-            {record.residenceDocumentSubmitted && !record.addressReviewed ? '선택' : '불가'}
+            {record.residenceDocumentApproved && !record.addressReviewed ? '선택' : '불가'}
           </Button>
         </Space>
       ),
@@ -121,10 +158,27 @@ const AddressInputPage: React.FC = () => {
     form.validateFields().then((values) => {
       if (selectedUser) {
         const updatedUsers = users.map(user =>
-          user.id === selectedUser.id ? { ...user, ...values } : user
+          user.id === selectedUser.id ? { ...user, ...values, addressReviewed: true } : user
         );
         setUsers(updatedUsers);
-        setFilteredUsers(updatedUsers);
+        // 필터링 조건 재적용 (거주지 서류 승인 + 주소 미검토)
+        if (!isSearchMode) {
+          setFilteredUsers(updatedUsers.filter(u => u.residenceDocumentApproved && !u.addressReviewed));
+        } else {
+          // 검색 모드일 때는 검색 결과만 업데이트
+          if (searchValue) {
+            const filtered = updatedUsers.filter(user =>
+              user.residenceDocumentApproved &&
+              (user.studentId.includes(searchValue) ||
+              user.name.includes(searchValue) ||
+              user.birthDate.includes(searchValue) ||
+              user.email.includes(searchValue))
+            );
+            setFilteredUsers(filtered);
+          } else {
+            setFilteredUsers(updatedUsers.filter(u => u.residenceDocumentApproved && !u.addressReviewed));
+          }
+        }
         message.success('주소 정보가 성공적으로 저장되었습니다.');
       }
     }).catch(() => {
@@ -133,19 +187,21 @@ const AddressInputPage: React.FC = () => {
   };
 
   const handleSearch = (value: string) => {
+    setSearchValue(value);
     if (!value) {
-      // 검색어가 없으면 기본 필터 적용 (거주지 서류 제출 + 주소 미검토)
-      setFilteredUsers(users.filter(user => user.residenceDocumentSubmitted && !user.addressReviewed));
+      // 검색어가 없으면 기본 필터 적용 (거주지 서류 승인 + 주소 미검토)
+      setFilteredUsers(users.filter(user => user.residenceDocumentApproved && !user.addressReviewed));
       setIsSearchMode(false);
       return;
     }
 
-    // 검색어가 있으면 모든 사용자에서 검색
+    // 검색어가 있으면 거주지 서류가 승인된 사용자에서만 검색
     const filtered = users.filter(user =>
-      user.studentId.includes(value) ||
+      user.residenceDocumentApproved &&
+      (user.studentId.includes(value) ||
       user.name.includes(value) ||
       user.birthDate.includes(value) ||
-      user.email.includes(value)
+      user.email.includes(value))
     );
     setFilteredUsers(filtered);
     setIsSearchMode(true);
@@ -166,7 +222,7 @@ const AddressInputPage: React.FC = () => {
           <Title level={2}>주소 정보 입력</Title>
           {!isSearchMode && (
             <Text type="secondary" style={{ fontSize: '14px' }}>
-              거주지 서류가 제출되고 주소 정보가 미검토인 학생들을 표시합니다
+              거주지 서류가 승인되었고, 주소 정보가 미완료인 학생들을 표시합니다
             </Text>
           )}
         </div>
@@ -184,7 +240,7 @@ const AddressInputPage: React.FC = () => {
       <Row gutter={[24, 24]}>
         {/* 사용자 목록 */}
         <Col xs={24} lg={12}>
-          <Card title={isSearchMode ? "검색 결과" : "주소 검토 대상"} size="small">
+          <Card title={isSearchMode ? "검색 결과" : "주소 입력 리스트"} size="small">
             <Table
               columns={columns}
               dataSource={filteredUsers}
@@ -218,41 +274,43 @@ const AddressInputPage: React.FC = () => {
             {selectedUser ? (
               <div>
                 {/* 거주지 서류 영역 */}
-                <div style={{ textAlign: 'center', marginBottom: '32px' }}>
+                <div style={{ marginBottom: '32px' }}>
                   <div style={{
                     width: '100%',
-                    height: '400px',
+                    height: '600px',
                     border: '2px dashed #d9d9d9',
                     borderRadius: '8px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
                     background: '#fafafa',
-                    overflow: 'hidden',
+                    overflow: 'auto',
                     position: 'relative'
                   }}>
                     {selectedUser.residenceDocuments && selectedUser.residenceDocuments.length > 0 ? (
-                      <Carousel
-                        style={{ width: '100%', height: '100%' }}
-                        dots={true}
-                        autoplay={false}
-                      >
+                      <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                         {selectedUser.residenceDocuments.map((doc, index) => (
-                          <div key={index} style={{ 
-                            height: '400px', 
-                            display: 'flex', 
-                            alignItems: 'center', 
-                            justifyContent: 'center',
-                            background: '#fff'
+                          <div key={index} style={{
+                            background: '#fff',
+                            padding: '12px',
+                            borderRadius: '8px',
+                            border: '1px solid #e8e8e8',
+                            textAlign: 'center'
                           }}>
+                            <div style={{ 
+                              marginBottom: '8px', 
+                              fontSize: '14px', 
+                              fontWeight: 'bold',
+                              color: '#595959'
+                            }}>
+                              거주지 서류 {index + 1} / {selectedUser.residenceDocuments.length}
+                            </div>
                             <img
                               src={doc}
                               alt={`거주지 서류 ${index + 1}`}
                               style={{
-                                maxWidth: '100%',
-                                maxHeight: '100%',
+                                width: '100%',
+                                maxHeight: '400px',
                                 objectFit: 'contain',
-                                borderRadius: '4px'
+                                borderRadius: '4px',
+                                border: '1px solid #f0f0f0'
                               }}
                               onError={(e) => {
                                 const target = e.target as HTMLImageElement;
@@ -260,8 +318,8 @@ const AddressInputPage: React.FC = () => {
                                 const parent = target.parentElement;
                                 if (parent) {
                                   parent.innerHTML = `
-                                    <div style="text-align: center; color: #8c8c8c;">
-                                      <HomeOutlined style="font-size: 64px; margin-bottom: 12px;" />
+                                    <div style="text-align: center; color: #8c8c8c; padding: 40px;">
+                                      <HomeOutlined style="font-size: 48px; margin-bottom: 12px;" />
                                       <div style="font-size: 16px; font-weight: bold;">거주지 서류 ${index + 1}</div>
                                       <div style="font-size: 14px;">이미지를 불러올 수 없습니다</div>
                                     </div>
@@ -271,9 +329,9 @@ const AddressInputPage: React.FC = () => {
                             />
                           </div>
                         ))}
-                      </Carousel>
+                      </div>
                     ) : (
-                      <div style={{ textAlign: 'center', color: '#8c8c8c' }}>
+                      <div style={{ textAlign: 'center', color: '#8c8c8c', padding: '40px' }}>
                         <HomeOutlined style={{ fontSize: '64px', marginBottom: '12px' }} />
                         <div style={{ fontSize: '16px', fontWeight: 'bold' }}>거주지 서류</div>
                         <div style={{ fontSize: '14px' }}>제출된 서류가 없습니다</div>

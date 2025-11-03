@@ -194,9 +194,6 @@ const DocumentIssuePage: React.FC = () => {
     <div>
       <div style={{ marginBottom: '24px' }}>
         <Title level={2}>서류 출력</Title>
-        <Text type="secondary">
-          출입국 연번이 부여된 학생들의 서류를 출력할 수 있습니다. (CSV 데이터: {readyForPrintCustomers.length}명)
-        </Text>
       </div>
 
       <div>
@@ -490,18 +487,6 @@ const DocumentIssuePage: React.FC = () => {
                     ]}
                     scroll={{ x: 1200 }}
                   />
-
-                  <div style={{ 
-                    marginTop: '16px', 
-                    padding: '12px', 
-                    background: '#f0f9ff', 
-                    borderRadius: '4px',
-                    border: '1px solid #91d5ff'
-                  }}>
-                    <Text type="secondary">
-                      💡 <Text strong>고민:</Text> PDF 파일로 다운로드하는 게 편할까요? ZIP 파일로 압축해서 다운로드 하는 게 편할까요?
-                    </Text>
-                  </div>
                 </Card>
               </div>
 
@@ -588,34 +573,7 @@ const DocumentIssuePage: React.FC = () => {
                     </Space>
                   ),
                 },
-                {
-                  title: '페이지 수',
-                  dataIndex: 'pages',
-                  key: 'pages',
-                  width: 100,
-                  align: 'center' as const,
-                  render: (pages: number) => (
-                    <Tag color="blue">{pages}페이지</Tag>
-                  ),
-                },
               ]}
-              summary={(data) => {
-                const totalPages = data.reduce((sum, item: any) => sum + item.pages, 0);
-                return (
-                  <Table.Summary>
-                    <Table.Summary.Row>
-                      <Table.Summary.Cell index={0}>
-                        <Text strong>총계</Text>
-                      </Table.Summary.Cell>
-                      <Table.Summary.Cell index={1} align="center">
-                        <Text strong>
-                          {totalPages}페이지
-                        </Text>
-                      </Table.Summary.Cell>
-                    </Table.Summary.Row>
-                  </Table.Summary>
-                );
-              }}
             />
 
             <div style={{ 

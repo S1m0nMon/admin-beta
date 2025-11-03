@@ -39,7 +39,7 @@ const MainLayout: React.FC = () => {
     {
       key: '/user-management',
       icon: <UserOutlined />,
-      label: '사용자 관리',
+      label: '서비스 신청 관리',
     },
     {
       key: '/residence-admin',

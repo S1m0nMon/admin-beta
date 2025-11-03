@@ -37,8 +37,8 @@ interface User {
   };
   documents: {
     type: string;
-    status: '검토대기중' | '검토중' | '승인' | '보완';
-    submittedDate: string;
+    status: '승인' | '보완요청' | '제출됨' | '제출대기';
+    submittedDate?: string;
     reviewedDate?: string;
     supplementReason?: string;
     reviewer?: string;
@@ -88,7 +88,7 @@ const UserListPage: React.FC = () => {
                   if (docType && reason) {
                     supplementDocs.push({
                       type: docType.trim(),
-                      status: '보완' as const,
+                      status: '보완요청' as const,
                       submittedDate: row.createdAt || '2024-01-01',
                       reviewedDate: reviewDate?.trim(),
                       supplementReason: reason.trim(),
@@ -106,17 +106,24 @@ const UserListPage: React.FC = () => {
                 docStatuses.forEach((docStatus: string) => {
                   const [docType, status, submittedDate] = docStatus.split(':');
                   if (docType) {
+                    // CSV 상태를 UI 상태로 매핑
+                    let uiStatus: '승인' | '보완요청' | '제출됨' | '제출대기' = '제출대기';
+                    if (status === '승인') uiStatus = '승인';
+                    else if (status === '검토중' || status === '검토자 대기중') uiStatus = '제출됨';
+                    else if (status === '보완' || status === '보완요청') uiStatus = '보완요청';
+                    else if (status === '검토대기중' || !status) uiStatus = '제출대기';
+
                     allDocs.push({
                       type: docType.trim(),
-                      status: status?.trim() || '검토대기중',
+                      status: uiStatus,
                       submittedDate: submittedDate?.trim() || undefined,
-                      reviewer: status === '승인' ? '김관리자' : undefined,
+                      reviewer: status === '승인' || status === '검토중' ? '김관리자' : undefined,
                       reviewedDate: status === '승인' && submittedDate ? submittedDate : undefined,
                       documentImage: `https://via.placeholder.com/300x200/${
-                        status === '승인' ? '4CAF50' : 
-                        status === '검토중' ? '3b82f6' : 
-                        status === '검토대기중' ? '94a3b8' : 
-                        'fbbf24'
+                        uiStatus === '승인' ? '4CAF50' : 
+                        uiStatus === '제출됨' ? '3b82f6' : 
+                        uiStatus === '보완요청' ? 'fbbf24' : 
+                        '94a3b8'
                       }/FFFFFF?text=${encodeURIComponent(docType.trim())}`
                     });
                   }
@@ -200,13 +207,13 @@ const UserListPage: React.FC = () => {
         },
         {
           type: '학력증명서',
-          status: '검토중',
+          status: '제출됨',
           submittedDate: '2024-01-20',
           reviewer: '이검토자'
         },
         {
           type: '재학증명서',
-          status: '보완',
+          status: '보완요청',
           submittedDate: '2024-01-18',
           reviewedDate: '2024-01-22',
           supplementReason: '서명이 불분명함',
@@ -245,7 +252,7 @@ const UserListPage: React.FC = () => {
         },
         {
           type: '교환학생신청서',
-          status: '검토대기중',
+          status: '제출대기',
           submittedDate: '2024-01-25'
         }
       ]
@@ -318,14 +325,14 @@ const UserListPage: React.FC = () => {
       documents: [
         {
           type: '여권사본',
-          status: '검토중',
+          status: '제출됨',
           submittedDate: '2024-02-01',
           reviewer: '이검토자',
           documentImage: 'https://via.placeholder.com/300x200/FF9800/FFFFFF?text=여권사본'
         },
         {
           type: '학력증명서',
-          status: '검토대기중',
+          status: '제출대기',
           submittedDate: '2024-02-05'
         }
       ]
@@ -351,7 +358,7 @@ const UserListPage: React.FC = () => {
       documents: [
         {
           type: '여권사본',
-          status: '검토중',
+          status: '제출됨',
           submittedDate: '2024-02-05',
           reviewer: '박검토자',
           documentImage: 'https://via.placeholder.com/300x200/FF9800/FFFFFF?text=여권사본'
@@ -438,23 +445,42 @@ const UserListPage: React.FC = () => {
       key: 'progressStatus',
       width: 120,
       render: (status: string, record: User) => {
-        let color = 'default';
+        // 기존 값 → 새로운 값 매핑 함수
+        const mapOldStatusToNew = (oldStatus: string): string => {
+          const statusMap: Record<string, string> = {
+            '서류 검토 중': '서류 검토',
+            '보완 요청 중': '서류 검토',
+            '서류 준비 완료': '출력 대기',
+            '출입국 제출 대기': '출력 완료',
+            '출입국 접수 완료': '출입국 접수',
+            '보완 서류 요청': '서류 검토',
+            '지문등록 안내': '지문등록 안내',
+            '외국인등록증 발급 대기': '지문등록 완료',
+            '외국인등록증 발급': '외국인등록증 발급',
+            '외국인등록증 배포': '외국인등록증 발급',
+            '절차 모두 완료': '절차 모두 완료',
+          };
+          
+          return statusMap[oldStatus] || oldStatus;
+        };
         
-        // 진행상황별 색상 매핑
-        if (status === '서류 검토 중') color = 'processing';  // 파랑
-        else if (status === '보완 요청 중') color = 'error';  // 빨강
-        else if (status === '서류 준비 완료') color = 'success';  // 초록
-        else if (status === '보완 서류 요청') color = 'error';  // 빨강
-        else if (status === '출입국 제출 대기') color = 'warning';  // 주황
-        else if (status === '출입국 접수 완료') color = 'success';  // 초록
-        else if (status === '지문등록 안내') color = 'processing';  // 파랑
-        else if (status === '외국인등록증 발급 대기') color = 'warning';  // 주황
-        else if (status === '외국인등록증 발급') color = 'success';  // 초록
-        else if (status === '외국인등록증 배포') color = 'processing';  // 파랑
-        else if (status === '절차 모두 완료') color = 'success';  // 초록
+        // 진행상황 표시 텍스트 (서류 상태와 무관하게 진행상황 고유값만 매핑)
+        const displayStatus = mapOldStatusToNew(status);
         
-        // 보완 관련 상태는 클릭 가능
-        if (status === '보완 요청 중' || status === '보완 서류 요청') {
+        // 색상 매핑 (진행상황 고유값에만 의존)
+        let color = '#bfbfbf'; // 기본 회색
+        if (displayStatus === '절차 모두 완료') color = '#9254de'; // 보라색
+        else if (displayStatus === '외국인등록증 발급') color = '#2c5aa0'; // 짙은 남색
+        else if (displayStatus === '지문등록 완료') color = '#1890ff'; // 파란색
+        else if (displayStatus === '지문등록 안내') color = '#91d5ff'; // 하늘색
+        else if (displayStatus === '출입국 접수') color = '#eb2f96'; // 핑크색
+        else if (displayStatus === '출력 완료') color = '#52c41a'; // 초록색
+        else if (displayStatus === '출력 대기') color = '#faad14'; // 노란색
+        else if (displayStatus === '서류 검토') color = '#bfbfbf'; // 회색
+        
+        // 보완 요청이 있는 경우 클릭 가능
+        const hasSupplement = record.documents?.some(doc => doc.status === '보완요청');
+        if (hasSupplement && displayStatus === '서류 검토') {
           return (
             <Tag 
               color={color} 
@@ -462,12 +488,319 @@ const UserListPage: React.FC = () => {
               onClick={() => handleProgressStatusClick(record)}
               icon={<ExclamationCircleOutlined />}
             >
-              {status}
+              {displayStatus}
             </Tag>
           );
         }
         
-        return <Tag color={color}>{status}</Tag>;
+        return <Tag color={color}>{displayStatus}</Tag>;
+      },
+    },
+    // 서류 상태별 개별 컬럼
+    {
+      title: '보완 요청',
+      key: 'supplementDocs',
+      width: 120,
+      align: 'center' as const,
+      render: (_: any, record: User) => {
+        if (!record.documents || record.documents.length === 0) {
+          return <Text type="secondary">-</Text>;
+        }
+        
+        const supplementDocs = record.documents.filter(doc => doc.status === '보완요청');
+        const count = supplementDocs.length;
+        
+        if (count === 0) {
+          return <Text type="secondary">-</Text>;
+        }
+        
+        const createDropdownMenu = () => {
+          return {
+            items: supplementDocs.map((doc, idx) => ({
+              key: idx,
+              label: doc.type,
+              onClick: () => {
+                setSelectedUserForSupplement(record);
+                setSupplementModalVisible(true);
+              }
+            }))
+          };
+        };
+        
+        return (
+          <Dropdown 
+            menu={createDropdownMenu()}
+            trigger={['click']}
+          >
+            <Button
+              type="text"
+              size="small"
+              danger
+              style={{
+                borderRadius: '9999px',
+                border: '1px solid #ff4d4f',
+                backgroundColor: '#fff1f0',
+                color: '#ff4d4f',
+                fontSize: '12px',
+                fontWeight: 600,
+                height: 'auto',
+                padding: '2px 10px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                cursor: 'pointer'
+              }}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (count === 1 && supplementDocs[0]) {
+                  setSelectedUserForSupplement(record);
+                  setSupplementModalVisible(true);
+                }
+              }}
+            >
+              <span>{count}</span>
+              <DownOutlined style={{ fontSize: '12px' }} />
+            </Button>
+          </Dropdown>
+        );
+      },
+    },
+    {
+      title: '검토중',
+      key: 'reviewDocs',
+      width: 120,
+      align: 'center' as const,
+      render: (_: any, record: User) => {
+        if (!record.documents || record.documents.length === 0) {
+          return <Text type="secondary">-</Text>;
+        }
+        
+        const reviewDocs = record.documents.filter(doc => doc.status === '제출됨');
+        const count = reviewDocs.length;
+        
+        if (count === 0) {
+          return <Text type="secondary">-</Text>;
+        }
+        
+        const createDropdownMenu = () => {
+          return {
+            items: reviewDocs.map((doc, idx) => ({
+              key: idx,
+              label: doc.type
+            }))
+          };
+        };
+        
+        return (
+          <Dropdown 
+            menu={createDropdownMenu()}
+            trigger={['click']}
+          >
+            <Button
+              type="text"
+              size="small"
+              style={{
+                borderRadius: '9999px',
+                border: '1px solid #1890ff',
+                backgroundColor: '#e6f7ff',
+                color: '#1890ff',
+                fontSize: '12px',
+                fontWeight: 600,
+                height: 'auto',
+                padding: '2px 10px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                cursor: 'pointer'
+              }}
+            >
+              <span>{count}</span>
+              <DownOutlined style={{ fontSize: '12px' }} />
+            </Button>
+          </Dropdown>
+        );
+      },
+    },
+    {
+      title: '승인',
+      key: 'approvedDocs',
+      width: 120,
+      align: 'center' as const,
+      render: (_: any, record: User) => {
+        if (!record.documents || record.documents.length === 0) {
+          return <Text type="secondary">-</Text>;
+        }
+        
+        const approvedDocs = record.documents.filter(doc => doc.status === '승인');
+        const count = approvedDocs.length;
+        
+        if (count === 0) {
+          return <Text type="secondary">-</Text>;
+        }
+        
+        const createDropdownMenu = () => {
+          return {
+            items: approvedDocs.map((doc, idx) => ({
+              key: idx,
+              label: doc.type
+            }))
+          };
+        };
+        
+        return (
+          <Dropdown 
+            menu={createDropdownMenu()}
+            trigger={['click']}
+          >
+            <Button
+              type="text"
+              size="small"
+              style={{
+                borderRadius: '9999px',
+                border: '1px solid #52c41a',
+                backgroundColor: '#f6ffed',
+                color: '#52c41a',
+                fontSize: '12px',
+                fontWeight: 600,
+                height: 'auto',
+                padding: '2px 10px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                cursor: 'pointer'
+              }}
+            >
+              <span>{count}</span>
+              <DownOutlined style={{ fontSize: '12px' }} />
+            </Button>
+          </Dropdown>
+        );
+      },
+    },
+    {
+      title: '제출 대기',
+      key: 'waitingDocs',
+      width: 120,
+      align: 'center' as const,
+      render: (_: any, record: User) => {
+        if (!record.documents || record.documents.length === 0) {
+          return <Text type="secondary">-</Text>;
+        }
+        
+        // 학교 제공 서류 목록
+        const schoolProvidedDocs = ['재학증명서', '등록금납입증명서', 'GKS 증명서'];
+        
+        // 모든 제출 대기 서류 분류
+        const allWaitingDocs = record.documents.filter(doc => doc.status === '제출대기');
+        const uploadPendingDocs = allWaitingDocs.filter(doc => schoolProvidedDocs.includes(doc.type));
+        const userWaitingDocs = allWaitingDocs.filter(doc => !schoolProvidedDocs.includes(doc.type));
+        
+        const uploadCount = uploadPendingDocs.length;
+        const userCount = userWaitingDocs.length;
+        const totalCount = uploadCount + userCount;
+        
+        // 모든 제출 대기 서류가 없는 경우
+        if (totalCount === 0) {
+          return <Text type="secondary">-</Text>;
+        }
+        
+        // 통합 드롭다운 메뉴 생성
+        const createDropdownMenu = () => {
+          const items: any[] = [];
+          
+          if (uploadPendingDocs.length > 0) {
+            items.push({
+              key: 'upload-header',
+              label: (
+                <div style={{ fontWeight: 600, color: '#fa8c16', marginBottom: '4px' }}>
+                  업로드 대기 (학교 제공)
+                </div>
+              ),
+              disabled: true,
+            });
+            uploadPendingDocs.forEach((doc, idx) => {
+              items.push({
+                key: `upload-${idx}`,
+                label: doc.type,
+              });
+            });
+          }
+          
+          if (userWaitingDocs.length > 0) {
+            if (uploadPendingDocs.length > 0) {
+              items.push({ type: 'divider' });
+            }
+            items.push({
+              key: 'user-header',
+              label: (
+                <div style={{ fontWeight: 600, color: '#595959', marginBottom: '4px' }}>
+                  제출 대기 (사용자)
+                </div>
+              ),
+              disabled: true,
+            });
+            userWaitingDocs.forEach((doc, idx) => {
+              items.push({
+                key: `user-${idx}`,
+                label: doc.type,
+              });
+            });
+          }
+          
+          return { items };
+        };
+        
+        // 배지 색상 결정
+        // 학교 제공 서류만 있으면 주황색, 사용자 제출 서류만 있으면 회색, 둘 다 있으면 회색(기본)
+        let badgeColor = '#595959';
+        let badgeBorderColor = '#d9d9d9';
+        let badgeBgColor = '#fafafa';
+        
+        if (uploadCount > 0 && userCount === 0) {
+          // 학교 제공 서류만 있는 경우
+          badgeColor = '#fa8c16';
+          badgeBorderColor = '#fa8c16';
+          badgeBgColor = '#fff7e6';
+        } else if (uploadCount === 0 && userCount > 0) {
+          // 사용자 제출 서류만 있는 경우
+          badgeColor = '#595959';
+          badgeBorderColor = '#d9d9d9';
+          badgeBgColor = '#fafafa';
+        } else {
+          // 둘 다 있는 경우 - 회색으로 통일
+          badgeColor = '#595959';
+          badgeBorderColor = '#d9d9d9';
+          badgeBgColor = '#fafafa';
+        }
+        
+        return (
+          <Dropdown 
+            menu={createDropdownMenu()}
+            trigger={['click']}
+          >
+            <Button
+              type="text"
+              size="small"
+              style={{
+                borderRadius: '9999px',
+                border: `1px solid ${badgeBorderColor}`,
+                backgroundColor: badgeBgColor,
+                color: badgeColor,
+                fontSize: '12px',
+                fontWeight: 600,
+                height: 'auto',
+                padding: '2px 10px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                cursor: 'pointer'
+              }}
+            >
+              <span>{totalCount}</span>
+              <DownOutlined style={{ fontSize: '12px' }} />
+            </Button>
+          </Dropdown>
+        );
       },
     },
     {
@@ -520,29 +853,29 @@ const UserListPage: React.FC = () => {
       },
     },
     {
-      title: '결제여부',
+      title: '결제 여부',
       dataIndex: 'paymentStatus',
       key: 'paymentStatus',
       width: 100,
       align: 'center' as const,
-      render: (status: string) => 
-        status === 'paid' ? (
-          <CheckCircleOutlined style={{ fontSize: '18px', color: '#52c41a' }} />
-        ) : (
-          <CloseCircleOutlined style={{ fontSize: '18px', color: '#d9d9d9' }} />
-        )
+      render: (status: string) => {
+        if (status === 'paid') {
+          return <CheckCircleOutlined style={{ fontSize: '20px', color: '#52c41a' }} />;
+        }
+        return <CloseCircleOutlined style={{ fontSize: '20px', color: '#d9d9d9' }} />;
+      }
     },
     {
-      title: '관납료',
+      title: '관납료 납부 여부',
       key: 'receiptStatus',
-      width: 80,
+      width: 120,
       align: 'center' as const,
-      render: (_: any, record: User) => 
-        record.receiptNumber ? (
-          <CheckCircleOutlined style={{ fontSize: '18px', color: '#52c41a' }} />
-        ) : (
-          <CloseCircleOutlined style={{ fontSize: '18px', color: '#d9d9d9' }} />
-        )
+      render: (_: any, record: User) => {
+        if (record.receiptNumber) {
+          return <CheckCircleOutlined style={{ fontSize: '20px', color: '#52c41a' }} />;
+        }
+        return <CloseCircleOutlined style={{ fontSize: '20px', color: '#d9d9d9' }} />;
+      }
     },
     {
       title: '비고',
@@ -671,7 +1004,7 @@ const UserListPage: React.FC = () => {
         '대학교': user.university,
         '학위구분': user.degreeType,
         '출입국 연번': user.immigrationNumber || '-',
-        '결제여부': user.paymentStatus === 'paid' ? '결제완료' : '미결제',
+        '결제 여부': user.paymentStatus === 'paid' ? 'TRUE' : 'FALSE',
         '관납료 일련번호': user.serialNumber || '-',
         '관납료 영수번호': user.receiptNumber || '-',
         '여권번호': user.passportInfo?.passportNumber || '-',
@@ -739,8 +1072,7 @@ const UserListPage: React.FC = () => {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-        <Title level={2}>사용자 관리</Title>
-        <Text type="secondary">기존의 버드아이 페이지라고 생각해주시면 됩니다.</Text>
+        <Title level={2}>신규 서비스 신청자 관리</Title>
       </div>
 
 
@@ -896,7 +1228,7 @@ const UserListPage: React.FC = () => {
         }
       >
         <div style={{ marginBottom: '16px' }}>
-          <Text strong>총 {displayUsers.length}명의 사용자</Text>
+          <Text strong>총 {displayUsers.length}명의 신청자</Text>
         </div>
         <Table
           columns={columns}
@@ -908,7 +1240,7 @@ const UserListPage: React.FC = () => {
             showQuickJumper: true,
             showTotal: (total, range) => `${range[0]}-${range[1]} / 총 ${total}개`,
           }}
-          scroll={{ x: 1600, y: 600 }}
+          scroll={{ x: 2080, y: 600 }}
         />
       </Card>
 
@@ -943,10 +1275,10 @@ const UserListPage: React.FC = () => {
             <Card size="small" style={{ marginTop: '16px' }}>
               <Title level={5} style={{ marginBottom: '16px' }}>보완이 필요한 서류</Title>
               
-              {selectedUserForSupplement.documents.filter(doc => doc.status === '보완').length > 0 ? (
+              {selectedUserForSupplement.documents.filter(doc => doc.status === '보완요청').length > 0 ? (
                 <div>
                   {selectedUserForSupplement.documents
-                    .filter(doc => doc.status === '보완')
+                    .filter(doc => doc.status === '보완요청')
                     .map((doc, index) => (
                       <Card 
                         key={index} 
@@ -1072,24 +1404,6 @@ const UserListPage: React.FC = () => {
       >
         {selectedUserForRemarks && (
           <div>
-            <div style={{ 
-              marginBottom: '16px',
-              padding: '12px',
-              background: '#f0f9ff',
-              borderRadius: '4px',
-              border: '1px solid #91d5ff'
-            }}>
-              <Row gutter={[16, 8]}>
-                <Col span={12}>
-                  <Text type="secondary" style={{ fontSize: '12px' }}>이메일</Text>
-                  <div><Text>{selectedUserForRemarks.email}</Text></div>
-                </Col>
-                <Col span={12}>
-                  <Text type="secondary" style={{ fontSize: '12px' }}>대학교</Text>
-                  <div><Text>{selectedUserForRemarks.university}</Text></div>
-                </Col>
-              </Row>
-            </div>
 
             <div style={{ 
               padding: '16px',

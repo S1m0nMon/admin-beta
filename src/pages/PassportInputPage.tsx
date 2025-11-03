@@ -202,7 +202,7 @@ const PassportInputPage: React.FC = () => {
           <Title level={2}>여권 정보 입력</Title>
           {!isSearchMode && (
             <Text type="secondary" style={{ fontSize: '14px' }}>
-              사증 조회에 실패했고 여권 정보가 미검토인 학생들을 우선적으로 표시합니다
+              사증 조회에 실패했고 여권 정보가 미검토인 레코드를 표시합니다.
             </Text>
           )}
         </div>
@@ -220,7 +220,7 @@ const PassportInputPage: React.FC = () => {
       <Row gutter={[24, 24]}>
         {/* 사용자 목록 */}
         <Col xs={24} lg={12}>
-          <Card title={isSearchMode ? "검색 결과" : "우선 검토 대상"} size="small">
+          <Card title={isSearchMode ? "검색 결과" : "검토 리스트"} size="small">
             <Table
               columns={columns}
               dataSource={filteredUsers}
@@ -247,20 +247,12 @@ const PassportInputPage: React.FC = () => {
             size="small"
             extra={selectedUser && (
               <Space>
-                <Tooltip title="여권 정보를 기반으로 사증발급확인서를 조회합니다">
+                <Tooltip title="사증발급확인서를 조회합니다">
                   <Button 
                     icon={<FileSearchOutlined />}
                     onClick={handleVisaInquiry}
                   >
                     사증 조회
-                  </Button>
-                </Tooltip>
-                <Tooltip title="여권 정보를 기반으로 체류만료일을 조회합니다">
-                  <Button 
-                    icon={<CalendarOutlined />}
-                    onClick={handleStayExpiryInquiry}
-                  >
-                    체류만료일 조회
                   </Button>
                 </Tooltip>
                 <Button type="primary" onClick={handleSave}>
