@@ -20,25 +20,46 @@ const MainLayout: React.FC = () => {
     {
       key: '/dashboard',
       icon: <DashboardOutlined />,
-      label: '대시보드',
-      disabled: true,
+      label: '홈',
+    },
+    {
+      key: '/user-management',
+      icon: <UserOutlined />,
+      label: '사용자 관리',
     },
     {
       key: '/smart-cms',
       icon: <DatabaseOutlined />,
       label: '스마트 CMS',
-      disabled: true,
       children: [
         {
           key: '/smart-cms/department-settings',
-          label: '대학 부처별 설정',
-          disabled: true,
+          label: '학위부처 관리',
+        },
+        {
+          key: '/smart-cms/account-management',
+          label: 'i-SIMS 계정 관리',
         },
       ],
     },
     {
-      key: '/user-management',
-      icon: <UserOutlined />,
+      key: '/help-center',
+      icon: <NotificationOutlined />, // Using NotificationOutlined as a placeholder for Help Center
+      label: '헬프센터',
+      children: [
+        {
+          key: '/help-center/faq',
+          label: 'FAQ',
+        },
+        {
+          key: '/help-center/inquiry-type',
+          label: '문의 유형',
+        },
+      ],
+    },
+    {
+      key: '/service-application-management',
+      icon: <FileTextOutlined />, // Placeholder icon
       label: '서비스 신청 관리',
     },
     {
@@ -47,19 +68,34 @@ const MainLayout: React.FC = () => {
       label: '체류 행정',
       children: [
         {
-          key: '/residence-admin/document-issue',
-          label: '서류 출력',
+          key: '/residence-admin/new',
+          label: '신규',
+        },
+        {
+          key: '/residence-admin/new/bulk-doc-upload',
+          label: '벌크 문서 관리',
+        },
+        {
+          key: '/residence-admin/extension',
+          label: '연장',
+        },
+        {
+          key: '/residence-admin/e-civil-service',
+          label: '전자민원',
         },
         {
           key: '/residence-admin/submit-review',
-          label: '제출 서류 검토',
-          disabled: true,
+          label: '문서 검토',
         },
         {
-          key: '/residence-admin/school-review',
-          label: '학교 서류 검토',
-          disabled: true,
+          key: '/residence-admin/review-assignment',
+          label: '문서 검토 할당',
         },
+        {
+          key: '/residence-admin/document-issue',
+          label: '출력',
+        },
+
         {
           key: '/residence-admin/data-input',
           label: '데이터 입력',
@@ -70,24 +106,43 @@ const MainLayout: React.FC = () => {
             { key: '/residence-admin/data-input/foreigner-registration', label: '외국인등록번호 조회' },
           ],
         },
-        {
-          key: '/residence-admin/event-settings',
-          label: '이벤트 설정',
-          disabled: true,
-        },
       ],
     },
     {
       key: '/mobile',
       icon: <CalendarOutlined />,
       label: '모바일',
-      disabled: true,
+      children: [
+        {
+          key: '/mobile/internal-opening',
+          label: '내부 개통',
+        },
+        {
+          key: '/mobile/external-opening',
+          label: '외부 개통',
+        },
+      ],
+    },
+    {
+      key: '/banner-campaign',
+      icon: <NotificationOutlined />, // Placeholder
+      label: '배너 캠페인 관리',
     },
     {
       key: '/convenience-service',
       icon: <NotificationOutlined />,
       label: '편의 서비스',
-      disabled: true,
+      children: [
+        {
+          key: '/convenience-service/insurance-exemption',
+          label: '건강보험 면제',
+        },
+      ],
+    },
+    {
+      key: '/cms-tools-legacy',
+      icon: <DatabaseOutlined />, // Placeholder
+      label: 'CMS 도구 (legacy)',
     },
   ];
 
@@ -97,13 +152,13 @@ const MainLayout: React.FC = () => {
 
   const getCurrentPageTitle = () => {
     const currentPath = location.pathname;
-    
+
     // 1depth 메뉴에서 찾기
     const parentMenu = menuItems.find(item => item.key === currentPath);
     if (parentMenu) {
       return parentMenu.label;
     }
-    
+
     // 2depth 메뉴에서 찾기
     for (const menu of menuItems) {
       if (menu.children) {
@@ -113,7 +168,7 @@ const MainLayout: React.FC = () => {
         }
       }
     }
-    
+
     return '관리자 페이지';
   };
 
@@ -156,9 +211,9 @@ const MainLayout: React.FC = () => {
           }}
         />
       </Sider>
-      <Layout style={{ 
-        marginLeft: '250px', 
-        minHeight: '100vh', 
+      <Layout style={{
+        marginLeft: '250px',
+        minHeight: '100vh',
         width: 'calc(100vw - 250px)',
         maxWidth: 'none',
         flex: '1 1 auto',

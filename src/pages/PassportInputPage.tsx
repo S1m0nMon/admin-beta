@@ -1,37 +1,30 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Input, Button, Row, Col, Typography, Form, Table, Space, Tag, message, Tooltip, Spin } from 'antd';
-import { SearchOutlined, UserOutlined, EditOutlined, FileSearchOutlined, CalendarOutlined } from '@ant-design/icons';
+import { Typography, Card, Input, Button, Table, Space, Form, message, Row, Col, Select, DatePicker, Image, Flex } from 'antd';
+import { SearchOutlined, CopyOutlined } from '@ant-design/icons';
 import Papa from 'papaparse';
+import dayjs from 'dayjs';
 
 const { Title, Text } = Typography;
-const { Search } = Input;
+const { Option } = Select;
 
-interface User {
+interface PassportUser {
   id: string;
-  studentId: string;
   name: string;
-  birthDate: string;
   email: string;
-  passportNumber: string;
-  passportExpiry: string;
-  passportIssueDate: string;
-  lastName: string;
-  firstName: string;
-  nationality: string;
-  progressStatus: string;
-  university: string;
-  degreeType: string;
-  visaInquiryStatus: 'success' | 'failed' | 'pending';
-  passportReviewed: boolean;
+  visaInquiryStatus: string;
+  passportInputStatus: string;
+  passportImage?: string;
 }
 
 const PassportInputPage: React.FC = () => {
+  const [users, setUsers] = useState<PassportUser[]>([]);
+  const [filteredUsers, setFilteredUsers] = useState<PassportUser[]>([]);
+  const [selectedUser, setSelectedUser] = useState<PassportUser | null>(null);
+  const [searchText, setSearchText] = useState<string>('');
+  const [searchField, setSearchField] = useState<string>('이메일');
   const [loading, setLoading] = useState<boolean>(true);
-  const [users, setUsers] = useState<User[]>([]);
-  const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [form] = Form.useForm();
 
-  // CSV에서 데이터 로드
   useEffect(() => {
     setLoading(true);
     fetch('/sample-users.csv')
@@ -41,26 +34,16 @@ const PassportInputPage: React.FC = () => {
           header: true,
           skipEmptyLines: true,
           complete: (results) => {
-            const parsedUsers = (results.data as any[]).map(row => ({
+            const parsedUsers = results.data.map((row: any) => ({
               id: row.id,
-              studentId: row.studentId,
               name: row.name,
-              birthDate: row.birthDate,
               email: row.email,
-              passportNumber: row.passportNumber || '',
-              passportExpiry: '',
-              passportIssueDate: '',
-              lastName: row.name?.split(' ')[0] || '',
-              firstName: row.name?.split(' ').slice(1).join(' ') || '',
-              nationality: row.nationality || '대한민국',
-              progressStatus: row.progressStatus,
-              university: row.university,
-              degreeType: row.degreeType,
-              visaInquiryStatus: (row.visaInquiryStatus || 'pending') as 'success' | 'failed' | 'pending',
-              passportReviewed: row.passportReviewed === 'true'
-            }));
+              visaInquiryStatus: row.progressStatus === '승인완료' ? '성공' : '실패',
+              passportInputStatus: row.passportNumber ? '완료' : '미완료',
+              passportImage: 'https://via.placeholder.com/400x300/f0f0f0/666?text=Passport+Image',
+            })) as PassportUser[];
             setUsers(parsedUsers);
-            setFilteredUsers(parsedUsers.filter(u => u.visaInquiryStatus === 'failed' && !u.passportReviewed));
+            setFilteredUsers(parsedUsers);
             setLoading(false);
           },
           error: () => {
@@ -73,281 +56,360 @@ const PassportInputPage: React.FC = () => {
       });
   }, []);
 
-  const [filteredUsers, setFilteredUsers] = useState<User[]>([]);
-  const [isSearchMode, setIsSearchMode] = useState<boolean>(false);
+  const handleSearch = (value: string) => {
+    setSearchText(value);
+    if (!value) {
+      setFilteredUsers(users);
+    } else {
+      const filtered = users.filter(user => {
+        const lowerSearch = value.toLowerCase();
+        if (searchField === '이메일') {
+          return user.email.toLowerCase().includes(lowerSearch);
+        }
+        return user.name.toLowerCase().includes(lowerSearch);
+      });
+      setFilteredUsers(filtered);
+    }
+  };
+
+  const handleSelectUser = (user: PassportUser) => {
+    setSelectedUser(user);
+    form.setFieldsValue({
+      passportNumber: 'P02829207',
+      surName: '',
+      givenName: '',
+      fullName: '',
+      gender: undefined,
+      countryCode: 'KOR',
+      birthDate: dayjs('2006-09-07'),
+      issueDate: undefined,
+      expiryDate: undefined,
+    });
+  };
+
+  const handleSavePassportInfo = () => {
+    form.validateFields().then(values => {
+      if (selectedUser) {
+        message.success(`${selectedUser.name}의 여권 정보가 저장되었습니다.`);
+      }
+    });
+  };
+
+  const handleExpiryPreset = (years: number) => {
+    const issueDate = form.getFieldValue('issueDate');
+    if (issueDate) {
+      form.setFieldsValue({
+        expiryDate: dayjs(issueDate).add(years, 'year'),
+      });
+    }
+  };
 
   const columns = [
+    {
+      title: 'Application ID',
+      dataIndex: 'id',
+      key: 'id',
+      width: 120,
+      align: 'center' as const,
+      render: (text: string) => (
+        <Text copyable={{ icon: <CopyOutlined /> }}>{text}</Text>
+      ),
+    },
     {
       title: '이름',
       dataIndex: 'name',
       key: 'name',
       width: 120,
+      align: 'center' as const,
+      render: (text: string) => (
+        <Text style={{ userSelect: 'all', whiteSpace: 'nowrap' }}>{text}</Text>
+      ),
     },
     {
       title: '이메일',
       dataIndex: 'email',
       key: 'email',
-      width: 200,
-    },
-    {
-      title: '사증 조회',
-      dataIndex: 'visaInquiryStatus',
-      key: 'visaInquiryStatus',
-      width: 100,
-      render: (status: string) => (
-        <Tag color={status === 'success' ? 'green' : status === 'failed' ? 'red' : 'orange'}>
-          {status === 'success' ? '성공' : status === 'failed' ? '실패' : '대기중'}
-        </Tag>
+      width: 180,
+      align: 'center' as const,
+      render: (text: string) => (
+        <Text style={{ userSelect: 'all', whiteSpace: 'nowrap' }}>{text}</Text>
       ),
     },
     {
-      title: '여권 검토',
-      dataIndex: 'passportReviewed',
-      key: 'passportReviewed',
-      width: 100,
-      render: (reviewed: boolean) => (
-        <Tag color={reviewed ? 'green' : 'red'}>
-          {reviewed ? '완료' : '미완료'}
-        </Tag>
+      title: '사증조회',
+      dataIndex: 'visaInquiryStatus',
+      key: 'visaInquiryStatus',
+      width: 80,
+      align: 'center' as const,
+      render: (status: string) => (
+        <span className={`ant-tag ${status === '성공' ? 'ant-tag-green' : 'ant-tag-red'}`}>
+          {status}
+        </span>
+      ),
+    },
+    {
+      title: '여권정보입력',
+      dataIndex: 'passportInputStatus',
+      key: 'passportInputStatus',
+      width: 80,
+      align: 'center' as const,
+      render: (status: string) => (
+        <span className={`ant-tag ${status === '완료' ? 'ant-tag-green' : 'ant-tag-red'}`}>
+          {status}
+        </span>
       ),
     },
     {
       title: '액션',
       key: 'action',
-      width: 100,
-      render: (record: User) => (
-        <Space size="middle">
-          <Button
-            type="primary"
-            icon={<EditOutlined />}
-            size="small"
-            onClick={() => handleSelectUser(record)}
-          >
-            선택
-          </Button>
-        </Space>
+      width: 60,
+      align: 'center' as const,
+      render: (_: any, record: PassportUser) => (
+        <Button
+          size="small"
+          type="primary"
+          onClick={() => handleSelectUser(record)}
+        >
+          선택
+        </Button>
       ),
     },
   ];
 
-  const handleSelectUser = (user: User) => {
-    setSelectedUser(user);
-    form.setFieldsValue(user);
-  };
-
-  const handleVisaInquiry = () => {
-    if (!selectedUser) {
-      message.warning('사용자를 먼저 선택해주세요.');
-      return;
-    }
-    message.info(`${selectedUser.name}의 사증 정보를 조회합니다...`);
-    // TODO: 실제 사증 조회 API 호출
-  };
-
-  const handleStayExpiryInquiry = () => {
-    if (!selectedUser) {
-      message.warning('사용자를 먼저 선택해주세요.');
-      return;
-    }
-    message.info(`${selectedUser.name}의 체류만료일을 조회합니다...`);
-    // TODO: 실제 체류만료일 조회 API 호출
-  };
-
-  const handleSave = () => {
-    form.validateFields().then((values) => {
-      if (selectedUser) {
-        const updatedUsers = users.map(user =>
-          user.id === selectedUser.id ? { ...user, ...values } : user
-        );
-        setUsers(updatedUsers);
-        setFilteredUsers(updatedUsers);
-        message.success('여권 정보가 성공적으로 저장되었습니다.');
-      }
-    }).catch(() => {
-      message.error('입력 정보를 확인해주세요.');
-    });
-  };
-
-  const handleSearch = (value: string) => {
-    if (!value) {
-      // 검색어가 없으면 기본 필터 적용 (사증 조회 실패 + 여권 미검토)
-      setFilteredUsers(users.filter(user => user.visaInquiryStatus === 'failed' && !user.passportReviewed));
-      setIsSearchMode(false);
-      return;
-    }
-
-    // 검색어가 있으면 모든 사용자에서 검색
-    const filtered = users.filter(user =>
-      user.studentId.includes(value) ||
-      user.name.includes(value) ||
-      user.birthDate.includes(value) ||
-      user.email.includes(value)
-    );
-    setFilteredUsers(filtered);
-    setIsSearchMode(true);
-  };
-
-  if (loading) {
-    return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '400px' }}>
-        <Spin size="large" tip="사용자 데이터를 불러오는 중..." />
-      </div>
-    );
-  }
-
   return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-        <div>
-          <Title level={2}>여권 정보 입력</Title>
-          {!isSearchMode && (
-            <Text type="secondary" style={{ fontSize: '14px' }}>
-              사증 조회에 실패했고 여권 정보가 미검토인 레코드를 표시합니다.
-            </Text>
-          )}
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <Search
-            placeholder="학번, 이름, 생년월일, 이메일로 검색"
-            allowClear
-            onSearch={handleSearch}
-            style={{ width: 300 }}
-            prefix={<SearchOutlined />}
-          />
-        </div>
-      </div>
+    <Card>
+      <Flex vertical gap={8}>
+        <Title level={4} style={{ margin: 0 }}>여권 정보 입력</Title>
+      </Flex>
 
-      <Row gutter={[24, 24]}>
-        {/* 사용자 목록 */}
-        <Col xs={24} lg={12}>
-          <Card title={isSearchMode ? "검색 결과" : "검토 리스트"} size="small">
-            <Table
-              columns={columns}
-              dataSource={filteredUsers}
-              rowKey="id"
-              pagination={{
-                pageSize: 8,
-                showSizeChanger: true,
-                showQuickJumper: true,
-                showTotal: (total, range) => `${range[0]}-${range[1]} / 총 ${total}개`,
-              }}
-              rowSelection={{
-                type: 'radio',
-                selectedRowKeys: selectedUser ? [selectedUser.id] : [],
-                onSelect: (record) => handleSelectUser(record),
-              }}
-            />
+      <Row gutter={4} style={{ marginTop: 16 }}>
+        <Col span={11}>
+          <Card title="검토 리스트" size="small">
+            <Card size="small" style={{ marginBottom: 16 }}>
+              <Flex vertical gap="small">
+                <Row gutter={16}>
+                  <Col span={6}>
+                    <Select
+                      value={searchField}
+                      onChange={setSearchField}
+                      style={{ width: '100%' }}
+                      allowClear
+                    >
+                      <Option value="이메일">이메일</Option>
+                      <Option value="이름">이름</Option>
+                    </Select>
+                  </Col>
+                  <Col span={18}>
+                    <Input.Search
+                      placeholder="이메일로 검색"
+                      onSearch={handleSearch}
+                      onChange={(e) => handleSearch(e.target.value)}
+                      allowClear
+                      prefix={<SearchOutlined />}
+                    />
+                  </Col>
+                </Row>
+
+                <Table
+                  columns={columns}
+                  dataSource={filteredUsers}
+                  rowKey="id"
+                  loading={loading}
+                  pagination={{ pageSize: 10, showTotal: (total) => `총 ${total}건`, position: ['bottomCenter'] }}
+                  size="small"
+                  scroll={{ x: 'max-content' }}
+                  rowClassName={(record) => record.id === selectedUser?.id ? 'ant-table-row-selected' : ''}
+                />
+              </Flex>
+            </Card>
           </Card>
         </Col>
 
-        {/* 여권 정보 수정 영역 */}
-        <Col xs={24} lg={12}>
-          <Card
-            title={selectedUser ? `${selectedUser.name} 여권 정보 수정` : '사용자를 선택하세요'}
-            size="small"
-            extra={selectedUser && (
-              <Space>
-                <Tooltip title="사증발급확인서를 조회합니다">
-                  <Button 
-                    icon={<FileSearchOutlined />}
-                    onClick={handleVisaInquiry}
-                  >
-                    사증 조회
-                  </Button>
-                </Tooltip>
-                <Button type="primary" onClick={handleSave}>
-                  저장
-                </Button>
-              </Space>
-            )}
-          >
-            {selectedUser ? (
-              <div>
-                <Row gutter={[24, 24]}>
-                  <Col xs={24} md={10}>
-                    <div style={{ textAlign: 'center' }}>
-                      <div style={{
-                        width: '100%',
-                        height: '400px',
-                        border: '2px dashed #d9d9d9',
-                        borderRadius: '8px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        background: '#fafafa',
-                        marginBottom: '16px',
-                        overflow: 'hidden'
-                      }}>
-                        <div style={{ textAlign: 'center', color: '#8c8c8c' }}>
-                          <UserOutlined style={{ fontSize: '64px', marginBottom: '12px' }} />
-                          <div style={{ fontSize: '16px', fontWeight: 'bold' }}>여권 사본</div>
-                          <div style={{ fontSize: '14px' }}>사용자가 제출한 여권 이미지</div>
+        <Col span={7}>
+          <Card title="여권" size="small">
+            <Flex vertical gap="small" style={{ overflowY: 'auto', maxHeight: 'calc(100vh - 200px)', height: '100%' }}>
+              {selectedUser ? (
+                <Flex align="center" justify="center" vertical style={{ flexShrink: 0, width: '100%', height: 'auto' }}>
+                  <Image
+                    alt="여권"
+                    width="100%"
+                    src={selectedUser.passportImage}
+                    preview={{
+                      mask: (
+                        <div>
+                          <SearchOutlined /> 미리보기
                         </div>
-                      </div>
-                    </div>
-                  </Col>
-                  <Col xs={24} md={14}>
-                    <Form form={form} layout="vertical">
+                      ),
+                    }}
+                  />
+                </Flex>
+              ) : (
+                <div style={{ textAlign: 'center', padding: '40px 0', color: '#999' }}>
+                  학생을 선택해주세요.
+                </div>
+              )}
+            </Flex>
+          </Card>
+        </Col>
+
+        <Col span={6}>
+          <Card title="여권 정보 수정" size="small">
+            {selectedUser ? (
+              <Flex vertical gap="small">
+                <Form form={form} layout="vertical">
+                  <Form.Item
+                    label="여권번호"
+                    name="passportNumber"
+                    rules={[{ required: true, message: '여권번호를 입력해주세요' }]}
+                    style={{ marginBottom: 12 }}
+                  >
+                    <Input placeholder="여권번호를 입력해주세요" />
+                  </Form.Item>
+
+                  <Form.Item
+                    label="성"
+                    name="surName"
+                    style={{ marginBottom: 12 }}
+                  >
+                    <Input placeholder="성을 입력해주세요" maxLength={39} />
+                  </Form.Item>
+
+                  <Form.Item
+                    label="이름"
+                    name="givenName"
+                    rules={[{ required: true, message: '이름을 입력해주세요' }]}
+                    style={{ marginBottom: 12 }}
+                  >
+                    <Input placeholder="이름을 입력해주세요" maxLength={39} />
+                  </Form.Item>
+
+                  <Form.Item
+                    label="전체이름"
+                    name="fullName"
+                    rules={[{ required: true, message: '전체이름을 입력해주세요' }]}
+                    style={{ marginBottom: 12 }}
+                  >
+                    <Input placeholder="전체이름을 입력해주세요" maxLength={39} disabled />
+                  </Form.Item>
+
+                  <Row gutter={4}>
+                    <Col span={12}>
                       <Form.Item
-                        name="lastName"
-                        label="성"
-                        rules={[{ required: true, message: '성을 입력해주세요' }]}
+                        label="성별"
+                        name="gender"
+                        rules={[{ required: true, message: '성별을 선택해주세요' }]}
+                        style={{ marginBottom: 12 }}
                       >
-                        <Input placeholder="성을 입력하세요" />
+                        <Select placeholder="성별을 선택해주세요">
+                          <Option value="M">남성</Option>
+                          <Option value="F">여성</Option>
+                        </Select>
                       </Form.Item>
+                    </Col>
+                    <Col span={12}>
                       <Form.Item
-                        name="firstName"
-                        label="이름"
-                        rules={[{ required: true, message: '이름을 입력해주세요' }]}
+                        label="국가코드"
+                        name="countryCode"
+                        rules={[{ required: true, message: '국가코드를 선택해주세요' }]}
+                        style={{ marginBottom: 12 }}
                       >
-                        <Input placeholder="이름을 입력하세요" />
+                        <Select placeholder="국가코드" showSearch>
+                          <Option value="KOR">KOR</Option>
+                          <Option value="USA">USA</Option>
+                          <Option value="CHN">CHN</Option>
+                          <Option value="JPN">JPN</Option>
+                        </Select>
                       </Form.Item>
+                    </Col>
+                  </Row>
+
+                  <Row gutter={4}>
+                    <Col span={24}>
                       <Form.Item
-                        name="passportNumber"
-                        label="여권번호"
-                        rules={[{ required: true, message: '여권번호를 입력해주세요' }]}
-                      >
-                        <Input placeholder="여권번호를 입력하세요" />
-                      </Form.Item>
-                      <Form.Item
-                        name="birthDate"
                         label="생년월일"
-                        rules={[{ required: true, message: '생년월일을 입력해주세요' }]}
+                        name="birthDate"
+                        rules={[{ required: true, message: '생년월일을 선택하세요' }]}
+                        style={{ marginBottom: 12 }}
                       >
-                        <Input placeholder="YYYY-MM-DD" />
+                        <DatePicker
+                          placeholder="생년월일을 선택하세요"
+                          style={{ width: '100%' }}
+                          format="YYYY-MM-DD"
+                        />
                       </Form.Item>
+                    </Col>
+                  </Row>
+
+                  <Row gutter={4}>
+                    <Col span={24}>
                       <Form.Item
-                        name="passportExpiry"
-                        label="여권만료일"
-                        rules={[{ required: true, message: '여권만료일을 입력해주세요' }]}
+                        label="발급일"
+                        name="issueDate"
+                        rules={[{ required: true, message: '발급일을 선택하세요' }]}
+                        style={{ marginBottom: 12 }}
                       >
-                        <Input placeholder="YYYY-MM-DD" />
+                        <DatePicker
+                          placeholder="발급일을 선택하세요"
+                          style={{ width: '100%' }}
+                          format="YYYY-MM-DD"
+                        />
                       </Form.Item>
+                    </Col>
+                  </Row>
+
+                  <Row gutter={4}>
+                    <Col span={24}>
                       <Form.Item
-                        name="passportIssueDate"
-                        label="여권발급일"
-                        rules={[{ required: true, message: '여권발급일을 입력해주세요' }]}
+                        label="만료일"
+                        rules={[{ required: true, message: '만료일을 선택하세요' }]}
+                        style={{ marginBottom: 12 }}
                       >
-                        <Input placeholder="YYYY-MM-DD" />
+                        <Flex vertical gap="small">
+                          <Row gutter={4}>
+                            <Col span={8}>
+                              <Button block onClick={() => handleExpiryPreset(1)} disabled={!form.getFieldValue('issueDate')}>
+                                1년
+                              </Button>
+                            </Col>
+                            <Col span={8}>
+                              <Button block onClick={() => handleExpiryPreset(5)} disabled={!form.getFieldValue('issueDate')}>
+                                5년
+                              </Button>
+                            </Col>
+                            <Col span={8}>
+                              <Button block onClick={() => handleExpiryPreset(10)} disabled={!form.getFieldValue('issueDate')}>
+                                10년
+                              </Button>
+                            </Col>
+                          </Row>
+                          <Form.Item name="expiryDate" noStyle>
+                            <DatePicker
+                              placeholder="만료일을 선택하세요"
+                              style={{ width: '100%' }}
+                              format="YYYY-MM-DD"
+                            />
+                          </Form.Item>
+                        </Flex>
                       </Form.Item>
-                    </Form>
-                  </Col>
-                </Row>
-              </div>
+                    </Col>
+                  </Row>
+                </Form>
+
+                <Flex align="center" justify="space-between" gap="small">
+                  <Button type="primary" onClick={handleSavePassportInfo} block>
+                    저장
+                  </Button>
+                </Flex>
+              </Flex>
             ) : (
-              <div style={{
-                textAlign: 'center',
-                padding: '40px',
-                color: '#8c8c8c'
-              }}>
-                <UserOutlined style={{ fontSize: '48px', marginBottom: '16px' }} />
-                <div>사용자 목록에서 수정할 사용자를 선택하세요</div>
+              <div style={{ textAlign: 'center', padding: '40px 0', color: '#999' }}>
+                학생을 선택해주세요.
               </div>
             )}
           </Card>
         </Col>
       </Row>
-    </div>
+    </Card>
   );
 };
 
