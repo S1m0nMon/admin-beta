@@ -23,6 +23,7 @@ interface SupplementalDocRequest {
     requestDate: string;
     submittedDate: string | null;
     fileUrl: string | null;
+    supplementalType: '출입국 보완' | '하다시 보완';
 }
 
 const ServiceApplicationDetailPage: React.FC = () => {
@@ -31,7 +32,9 @@ const ServiceApplicationDetailPage: React.FC = () => {
     const [activeTab, setActiveTab] = useState<string>('application');
     const [documentTab, setDocumentTab] = useState<string>('all');
     const [remark, setRemark] = useState<string>('');
+    const [isTypeSelectionModalOpen, setIsTypeSelectionModalOpen] = useState<boolean>(false);
     const [isRequestModalOpen, setIsRequestModalOpen] = useState<boolean>(false);
+    const [selectedSupplementalType, setSelectedSupplementalType] = useState<'출입국 보완' | '하다시 보완' | null>(null);
     const [selectedDocTypes, setSelectedDocTypes] = useState<string[]>([]);
     const [requestReasons, setRequestReasons] = useState<Record<string, string>>({});
 
@@ -87,8 +90,8 @@ const ServiceApplicationDetailPage: React.FC = () => {
 
     // Requested supplemental documents (mock data)
     const [requestedSupplementalDocs, setRequestedSupplementalDocs] = useState<SupplementalDocRequest[]>([
-        { id: 1, docType: '여권 사본', reason: '여권 만료일이 명확하지 않습니다.', status: 'pending', requestDate: '2024-11-25', submittedDate: null, fileUrl: null },
-        { id: 2, docType: '재학증명서', reason: '최신 재학증명서가 필요합니다.', status: 'submitted', requestDate: '2024-11-20', submittedDate: '2024-11-28', fileUrl: 'https://example.com/doc.pdf' },
+        { id: 1, docType: '여권 사본', reason: '여권 만료일이 명확하지 않습니다.', status: 'pending', requestDate: '2024-11-25', submittedDate: null, fileUrl: null, supplementalType: '출입국 보완' },
+        { id: 2, docType: '재학증명서', reason: '최신 재학증명서가 필요합니다.', status: 'submitted', requestDate: '2024-11-20', submittedDate: '2024-11-28', fileUrl: 'https://example.com/doc.pdf', supplementalType: '하다시 보완' },
     ]);
 
     const [currentDocType, setCurrentDocType] = useState<string | null>(null);
@@ -148,6 +151,11 @@ const ServiceApplicationDetailPage: React.FC = () => {
             return;
         }
 
+        if (!selectedSupplementalType) {
+            message.error('보완 유형을 선택해주세요.');
+            return;
+        }
+
         const newRequests = docsToSubmit.map((docType, index) => ({
             id: requestedSupplementalDocs.length + index + 1,
             docType,
@@ -156,6 +164,7 @@ const ServiceApplicationDetailPage: React.FC = () => {
             requestDate: new Date().toISOString().split('T')[0],
             submittedDate: null,
             fileUrl: null,
+            supplementalType: selectedSupplementalType,
         }));
 
         setRequestedSupplementalDocs([...requestedSupplementalDocs, ...newRequests]);
@@ -163,6 +172,7 @@ const ServiceApplicationDetailPage: React.FC = () => {
         setSelectedDocTypes([]);
         setRequestReasons({});
         setCurrentDocType(null);
+        setSelectedSupplementalType(null);
         message.success('보완 서류 요청이 완료되었습니다.');
     };
 
@@ -440,7 +450,7 @@ const ServiceApplicationDetailPage: React.FC = () => {
         },
         {
             key: 'supplemental-documents',
-            label: '출입국 보완 서류 관리',
+            label: '이미 승인된 서류에 대한 관리',
             children: (
                 <Space direction="vertical" size="middle" style={{ width: '100%' }}>
                     <Card size="small">
@@ -449,7 +459,7 @@ const ServiceApplicationDetailPage: React.FC = () => {
                                 <Text strong>출입국 보완 서류 요청</Text>
                                 <Text type="secondary">필요한 보완 서류를 요청할 수 있습니다.</Text>
                             </Space>
-                            <Button type="primary" icon={<PlusOutlined />} onClick={() => setIsRequestModalOpen(true)}>
+                            <Button type="primary" icon={<PlusOutlined />} onClick={() => setIsTypeSelectionModalOpen(true)}>
                                 보완 서류 요청
                             </Button>
                         </div>
@@ -494,6 +504,9 @@ const ServiceApplicationDetailPage: React.FC = () => {
                                             title={
                                                 <Space>
                                                     <Text strong>{item.docType}</Text>
+                                                    <Tag color={item.supplementalType === '출입국 보완' ? 'purple' : 'cyan'}>
+                                                        {item.supplementalType}
+                                                    </Tag>
                                                     <Tag color={
                                                         item.status === 'pending' ? 'orange' :
                                                             item.status === 'submitted' ? 'blue' :
@@ -519,6 +532,57 @@ const ServiceApplicationDetailPage: React.FC = () => {
                         )}
                     </Card>
 
+                    {/* Type Selection Modal */}
+                    <Modal
+                        title="보완 서류 요청 유형 선택"
+                        open={isTypeSelectionModalOpen}
+                        onCancel={() => setIsTypeSelectionModalOpen(false)}
+                        footer={null}
+                        width={600}
+                        centered
+                    >
+                        <Space direction="vertical" size="large" style={{ width: '100%', padding: '24px 0' }}>
+                            <Text type="secondary">요청할 보완 서류의 유형을 선택해주세요.</Text>
+                            <Row gutter={16}>
+                                <Col span={12}>
+                                    <Card
+                                        hoverable
+                                        style={{ textAlign: 'center', cursor: 'pointer' }}
+                                        onClick={() => {
+                                            setSelectedSupplementalType('출입국 보완');
+                                            setIsTypeSelectionModalOpen(false);
+                                            setIsRequestModalOpen(true);
+                                        }}
+                                    >
+                                        <Space direction="vertical" size="middle">
+                                            <FileTextOutlined style={{ fontSize: 48, color: '#722ed1' }} />
+                                            <Title level={4} style={{ margin: 0 }}>출입국 보완</Title>
+                                            <Text type="secondary">출입국 관련 서류 보완</Text>
+                                        </Space>
+                                    </Card>
+                                </Col>
+                                <Col span={12}>
+                                    <Card
+                                        hoverable
+                                        style={{ textAlign: 'center', cursor: 'pointer' }}
+                                        onClick={() => {
+                                            setSelectedSupplementalType('하다시 보완');
+                                            setIsTypeSelectionModalOpen(false);
+                                            setIsRequestModalOpen(true);
+                                        }}
+                                    >
+                                        <Space direction="vertical" size="middle">
+                                            <FileTextOutlined style={{ fontSize: 48, color: '#13c2c2' }} />
+                                            <Title level={4} style={{ margin: 0 }}>하다시 보완</Title>
+                                            <Text type="secondary">하다시 관련 서류 보완</Text>
+                                        </Space>
+                                    </Card>
+                                </Col>
+                            </Row>
+                        </Space>
+                    </Modal>
+
+                    {/* Document Selection Modal */}
                     <Modal
                         open={isRequestModalOpen}
                         onCancel={() => {
@@ -526,6 +590,7 @@ const ServiceApplicationDetailPage: React.FC = () => {
                             setSelectedDocTypes([]);
                             setRequestReasons({});
                             setCurrentDocType(null);
+                            setSelectedSupplementalType(null);
                         }}
                         footer={null}
                         width={1200}
@@ -538,7 +603,7 @@ const ServiceApplicationDetailPage: React.FC = () => {
                             <div style={{ padding: '16px 24px', borderBottom: '1px solid #f0f0f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                                     <FileTextOutlined style={{ fontSize: 20 }} />
-                                    <Text strong style={{ fontSize: 18 }}>출입국 보완 요청</Text>
+                                    <Text strong style={{ fontSize: 18 }}>{selectedSupplementalType} 요청</Text>
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
                                     <Space direction="vertical" size={0} style={{ fontSize: 12, color: '#8c8c8c' }}>
